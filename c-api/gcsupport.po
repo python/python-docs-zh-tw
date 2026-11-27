@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Python 3.14\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-06 00:17+0000\n"
+"POT-Creation-Date: 2026-11-27 00:16+0000\n"
 "PO-Revision-Date: 2018-05-23 14:31+0000\n"
 "Last-Translator: Adrian Liaw <adrianliaw2000@gmail.com>\n"
 "Language-Team: Chinese - TAIWAN (https://github.com/python/python-docs-zh-"
@@ -343,13 +343,23 @@ msgstr ""
 
 #: ../../c-api/gcsupport.rst:256
 msgid ""
+"The garbage collector can call :c:member:`~PyTypeObject.tp_traverse` more "
+"than once for the same object during a collection.  If the object's "
+"references do not change, each traversal must visit the same references. In "
+"particular, do not skip a reference because a lock is busy. If one traversal "
+"visits a reference and a later traversal skips it, the collector can clear "
+"an object that is still reachable."
+msgstr ""
+
+#: ../../c-api/gcsupport.rst:263
+msgid ""
 "A typical :c:member:`!tp_traverse` function calls the :c:func:`Py_VISIT` "
 "convenience macro on each of the instance's members that are Python objects "
 "that the instance owns. For example, this is a (slightly outdated) traversal "
 "function for the :py:class:`threading.local` class::"
 msgstr ""
 
-#: ../../c-api/gcsupport.rst:262
+#: ../../c-api/gcsupport.rst:269
 msgid ""
 "static int\n"
 "local_traverse(PyObject *op, visitproc visit, void *arg)\n"
@@ -373,23 +383,23 @@ msgstr ""
 "    return 0;\n"
 "}"
 
-#: ../../c-api/gcsupport.rst:274
+#: ../../c-api/gcsupport.rst:281
 msgid ""
 ":c:func:`Py_VISIT` requires the *visit* and *arg* parameters to :c:func:`!"
 "local_traverse` to have these specific names; don't name them just anything."
 msgstr ""
 
-#: ../../c-api/gcsupport.rst:278
+#: ../../c-api/gcsupport.rst:285
 msgid ""
 "Instances of :ref:`heap-allocated types <heap-types>` hold a reference to "
 "their type. Their traversal function must therefore visit the type::"
 msgstr ""
 
-#: ../../c-api/gcsupport.rst:281
+#: ../../c-api/gcsupport.rst:288
 msgid "Py_VISIT(Py_TYPE(self));"
 msgstr "Py_VISIT(Py_TYPE(self));"
 
-#: ../../c-api/gcsupport.rst:283
+#: ../../c-api/gcsupport.rst:290
 msgid ""
 "Alternately, the type may delegate this responsibility by calling "
 "``tp_traverse`` of a heap-allocated superclass (or another heap-allocated "
@@ -397,14 +407,14 @@ msgid ""
 "collected."
 msgstr ""
 
-#: ../../c-api/gcsupport.rst:288
+#: ../../c-api/gcsupport.rst:295
 msgid ""
 "If the :c:macro:`Py_TPFLAGS_MANAGED_DICT` bit is set in "
 "the :c:member:`~PyTypeObject.tp_flags` field, the traverse function must "
 "call :c:func:`PyObject_VisitManagedDict` like this::"
 msgstr ""
 
-#: ../../c-api/gcsupport.rst:292
+#: ../../c-api/gcsupport.rst:299
 msgid ""
 "int err = PyObject_VisitManagedDict((PyObject*)self, visit, arg);\n"
 "if (err) {\n"
@@ -416,7 +426,7 @@ msgstr ""
 "    return err;\n"
 "}"
 
-#: ../../c-api/gcsupport.rst:297
+#: ../../c-api/gcsupport.rst:304
 msgid ""
 "Only the members that the instance *owns* (by having :term:`strong "
 "references <strong reference>` to them) must be visited. For instance, if an "
@@ -426,18 +436,18 @@ msgid ""
 "instance does not directly own the weak references to itself."
 msgstr ""
 
-#: ../../c-api/gcsupport.rst:304
+#: ../../c-api/gcsupport.rst:311
 msgid "The traversal function has a limitation:"
 msgstr ""
 
-#: ../../c-api/gcsupport.rst:308
+#: ../../c-api/gcsupport.rst:315
 msgid ""
 "The traversal function must not have any side effects.  Implementations may "
 "not modify the reference counts of any Python objects nor create or destroy "
 "any Python objects, directly or indirectly."
 msgstr ""
 
-#: ../../c-api/gcsupport.rst:312
+#: ../../c-api/gcsupport.rst:319
 msgid ""
 "This means that *most* Python C API functions may not be used, since they "
 "can raise a new exception, return a new reference to a result object, have "
@@ -446,23 +456,13 @@ msgid ""
 "future versions, without warning."
 msgstr ""
 
-#: ../../c-api/gcsupport.rst:318
+#: ../../c-api/gcsupport.rst:325
 msgid ""
 "For a list of safe functions, see a :ref:`separate section <duringgc-"
 "functions>` below."
 msgstr ""
 
-#: ../../c-api/gcsupport.rst:321
-msgid ""
-"If an error occurs during traversal, ignore it and return 0. If "
-"``tp_traverse`` fails to visit some strong references, garbage reference "
-"cycles involving the skipped references will not be reliably broken, but "
-"correctness won't be affected. For example, if traversal requires a lock "
-"that cannot be acquired promptly, skip the traversal. The garbage collector "
-"will visit your object again in a future pass."
-msgstr ""
-
-#: ../../c-api/gcsupport.rst:331
+#: ../../c-api/gcsupport.rst:330
 msgid ""
 "The :c:func:`Py_VISIT` call may be skipped for those members that provably "
 "cannot participate in reference cycles. In the ``local_traverse`` example "
@@ -470,34 +470,34 @@ msgid ""
 "a Python string and therefore cannot be part of a reference cycle."
 msgstr ""
 
-#: ../../c-api/gcsupport.rst:337
+#: ../../c-api/gcsupport.rst:336
 msgid ""
 "On the other hand, even if you know a member can never be part of a cycle, "
 "as a debugging aid you may want to visit it anyway just so the :mod:`gc` "
 "module's :func:`~gc.get_referents` function will include it."
 msgstr ""
 
-#: ../../c-api/gcsupport.rst:343
+#: ../../c-api/gcsupport.rst:342
 msgid ""
 "The :c:member:`~PyTypeObject.tp_traverse` function can be called from any "
 "thread."
 msgstr ":c:member:`~PyTypeObject.tp_traverse` 函式可以從任何執行緒呼叫。"
 
-#: ../../c-api/gcsupport.rst:348
+#: ../../c-api/gcsupport.rst:347
 msgid ""
 "Garbage collection is a \"stop-the-world\" operation: even in :term:`free "
 "threading` builds, only one thread state is :term:`attached <attached thread "
 "state>` when :c:member:`!tp_traverse` handlers run."
 msgstr ""
 
-#: ../../c-api/gcsupport.rst:355
+#: ../../c-api/gcsupport.rst:354
 msgid ""
 "Heap-allocated types are expected to visit ``Py_TYPE(self)`` in "
 "``tp_traverse``.  In earlier versions of Python, due to `bug 40217 <https://"
 "bugs.python.org/issue40217>`_, doing this may lead to crashes in subclasses."
 msgstr ""
 
-#: ../../c-api/gcsupport.rst:360
+#: ../../c-api/gcsupport.rst:359
 msgid ""
 "To simplify writing :c:member:`~PyTypeObject.tp_traverse` handlers, "
 "a :c:func:`Py_VISIT` macro is provided. In order to use this macro, "
@@ -505,18 +505,18 @@ msgid ""
 "arguments exactly *visit* and *arg*:"
 msgstr ""
 
-#: ../../c-api/gcsupport.rst:367
+#: ../../c-api/gcsupport.rst:366
 msgid ""
 "If the :c:expr:`PyObject *` *o* is not ``NULL``, call the *visit* callback, "
 "with arguments *o* and *arg*. If *visit* returns a non-zero value, then "
 "return it."
 msgstr ""
 
-#: ../../c-api/gcsupport.rst:371
+#: ../../c-api/gcsupport.rst:370
 msgid "This corresponds roughly to::"
 msgstr ""
 
-#: ../../c-api/gcsupport.rst:373
+#: ../../c-api/gcsupport.rst:372
 #, fuzzy
 msgid ""
 "#define Py_VISIT(o)                             \\\n"
@@ -535,65 +535,65 @@ msgstr ""
 "      }                                         \\\n"
 "   }"
 
-#: ../../c-api/gcsupport.rst:383
+#: ../../c-api/gcsupport.rst:382
 msgid "Traversal-safe functions"
 msgstr ""
 
-#: ../../c-api/gcsupport.rst:385
+#: ../../c-api/gcsupport.rst:384
 msgid ""
 "The following functions and macros are safe to use in "
 "a :c:member:`~PyTypeObject.tp_traverse` handler:"
 msgstr ""
 
-#: ../../c-api/gcsupport.rst:388
+#: ../../c-api/gcsupport.rst:387
 msgid "the *visit* function passed to ``tp_traverse``"
 msgstr ""
 
-#: ../../c-api/gcsupport.rst:389
+#: ../../c-api/gcsupport.rst:388
 msgid ":c:func:`Py_VISIT`"
 msgstr ":c:func:`Py_VISIT`"
 
-#: ../../c-api/gcsupport.rst:390
+#: ../../c-api/gcsupport.rst:389
 msgid ":c:func:`Py_SIZE`"
 msgstr ":c:func:`Py_SIZE`"
 
-#: ../../c-api/gcsupport.rst:391
+#: ../../c-api/gcsupport.rst:390
 msgid ""
 ":c:func:`Py_TYPE`: if called from a :c:member:`!tp_traverse` "
 "handler, :c:func:`!Py_TYPE`'s result will be valid for the duration of the "
 "handler call"
 msgstr ""
 
-#: ../../c-api/gcsupport.rst:393
+#: ../../c-api/gcsupport.rst:392
 msgid ":c:func:`PyObject_VisitManagedDict`"
 msgstr ":c:func:`PyObject_VisitManagedDict`"
 
-#: ../../c-api/gcsupport.rst:394
+#: ../../c-api/gcsupport.rst:393
 msgid ":c:func:`PyObject_TypeCheck`, :c:func:`PyType_IsSubtype`, :c:func:`PyType_HasFeature`"
 msgstr ":c:func:`PyObject_TypeCheck`, :c:func:`PyType_IsSubtype`, :c:func:`PyType_HasFeature`"
 
-#: ../../c-api/gcsupport.rst:396
+#: ../../c-api/gcsupport.rst:395
 msgid ""
 ":samp:`Py{<type>}_Check` and :samp:`Py{<type>}_CheckExact` -- for "
 "example, :c:func:`PyTuple_Check`"
 msgstr ""
 
-#: ../../c-api/gcsupport.rst:398
+#: ../../c-api/gcsupport.rst:397
 msgid ":ref:`duringgc-functions`"
 msgstr ":ref:`duringgc-functions`"
 
-#: ../../c-api/gcsupport.rst:403
+#: ../../c-api/gcsupport.rst:402
 msgid "\"DuringGC\" functions"
 msgstr ""
 
-#: ../../c-api/gcsupport.rst:405
+#: ../../c-api/gcsupport.rst:404
 msgid ""
 "The following functions should *only* be used in "
 "a :c:member:`~PyTypeObject.tp_traverse` handler; calling them in other "
 "contexts may have unintended consequences."
 msgstr ""
 
-#: ../../c-api/gcsupport.rst:409
+#: ../../c-api/gcsupport.rst:408
 msgid ""
 "These functions act like their counterparts without the ``_DuringGC`` "
 "suffix, but they are guaranteed to not have side effects, they do not set an "
@@ -601,60 +601,60 @@ msgid ""
 "<borrowed reference>` as detailed in the individual documentation."
 msgstr ""
 
-#: ../../c-api/gcsupport.rst:414
+#: ../../c-api/gcsupport.rst:413
 msgid ""
 "Note that these functions may fail (return ``NULL`` or ``-1``), but as they "
 "do not set an exception, no error information is available. In some cases, "
 "failure is not distinguishable from a successful ``NULL`` result."
 msgstr ""
 
-#: ../../c-api/gcsupport.rst:424 ../../c-api/gcsupport.rst:439
-#: ../../c-api/gcsupport.rst:452
+#: ../../c-api/gcsupport.rst:423 ../../c-api/gcsupport.rst:438
+#: ../../c-api/gcsupport.rst:451
 msgid "See :ref:`duringgc-functions` for common information."
 msgstr ""
 
-#: ../../c-api/gcsupport.rst:430
+#: ../../c-api/gcsupport.rst:429
 msgid ":c:func:`PyObject_GetTypeData`, :c:func:`PyObject_GetItemData`, :c:func:`PyType_GetModuleState`, :c:func:`PyModule_GetState`, :c:func:`PyModule_GetToken`, :c:func:`PyType_GetBaseByToken`"
 msgstr ":c:func:`PyObject_GetTypeData`, :c:func:`PyObject_GetItemData`, :c:func:`PyType_GetModuleState`, :c:func:`PyModule_GetState`, :c:func:`PyModule_GetToken`, :c:func:`PyType_GetBaseByToken`"
 
-#: ../../c-api/gcsupport.rst:441
+#: ../../c-api/gcsupport.rst:440
 msgid ""
 "Sets *\\*result* to a :term:`borrowed reference` rather than a strong one. "
 "The reference is valid for the duration of the :c:member:`!tp_traverse` "
 "handler call."
 msgstr ""
 
-#: ../../c-api/gcsupport.rst:447
+#: ../../c-api/gcsupport.rst:446
 msgid ":c:func:`PyType_GetBaseByToken`"
 msgstr ":c:func:`PyType_GetBaseByToken`"
 
-#: ../../c-api/gcsupport.rst:454
+#: ../../c-api/gcsupport.rst:453
 msgid ""
 "These functions return a :term:`borrowed reference`, which is valid for the "
 "duration of the :c:member:`!tp_traverse` handler call."
 msgstr ""
 
-#: ../../c-api/gcsupport.rst:461
+#: ../../c-api/gcsupport.rst:460
 msgid ":c:func:`PyType_GetModule`, :c:func:`PyType_GetModuleByToken`"
 msgstr ":c:func:`PyType_GetModule`, :c:func:`PyType_GetModuleByToken`"
 
-#: ../../c-api/gcsupport.rst:466
+#: ../../c-api/gcsupport.rst:465
 msgid "Controlling the Garbage Collector State"
 msgstr ""
 
-#: ../../c-api/gcsupport.rst:468
+#: ../../c-api/gcsupport.rst:467
 msgid ""
 "The C-API provides the following functions for controlling garbage "
 "collection runs."
 msgstr ""
 
-#: ../../c-api/gcsupport.rst:473
+#: ../../c-api/gcsupport.rst:472
 msgid ""
 "Perform a full garbage collection, if the garbage collector is enabled. "
 "(Note that :func:`gc.collect` runs it unconditionally.)"
 msgstr ""
 
-#: ../../c-api/gcsupport.rst:476
+#: ../../c-api/gcsupport.rst:475
 msgid ""
 "Returns the number of collected + unreachable objects which cannot be "
 "collected. If the garbage collector is disabled or already collecting, "
@@ -662,54 +662,54 @@ msgid ""
 "to :data:`sys.unraisablehook`. This function does not raise exceptions."
 msgstr ""
 
-#: ../../c-api/gcsupport.rst:486
+#: ../../c-api/gcsupport.rst:485
 msgid ""
 "Enable the garbage collector: similar to :func:`gc.enable`. Returns the "
 "previous state, 0 for disabled and 1 for enabled."
 msgstr ""
 
-#: ../../c-api/gcsupport.rst:494
+#: ../../c-api/gcsupport.rst:493
 msgid ""
 "Disable the garbage collector: similar to :func:`gc.disable`. Returns the "
 "previous state, 0 for disabled and 1 for enabled."
 msgstr ""
 
-#: ../../c-api/gcsupport.rst:502
+#: ../../c-api/gcsupport.rst:501
 msgid ""
 "Query the state of the garbage collector: similar to :func:`gc.isenabled`. "
 "Returns the current state, 0 for disabled and 1 for enabled."
 msgstr ""
 
-#: ../../c-api/gcsupport.rst:509
+#: ../../c-api/gcsupport.rst:508
 msgid "Querying Garbage Collector State"
 msgstr ""
 
-#: ../../c-api/gcsupport.rst:511
+#: ../../c-api/gcsupport.rst:510
 msgid ""
 "The C-API provides the following interface for querying information about "
 "the garbage collector."
 msgstr ""
 
-#: ../../c-api/gcsupport.rst:516
+#: ../../c-api/gcsupport.rst:515
 msgid ""
 "Run supplied *callback* on all live GC-capable objects. *arg* is passed "
 "through to all invocations of *callback*."
 msgstr ""
 
-#: ../../c-api/gcsupport.rst:520
+#: ../../c-api/gcsupport.rst:519
 msgid ""
 "If new objects are (de)allocated by the callback it is undefined if they "
 "will be visited."
 msgstr ""
 
-#: ../../c-api/gcsupport.rst:523
+#: ../../c-api/gcsupport.rst:522
 msgid ""
 "Garbage collection is disabled during operation. Explicitly running a "
 "collection in the callback may lead to undefined behaviour e.g. visiting the "
 "same objects multiple times or not at all."
 msgstr ""
 
-#: ../../c-api/gcsupport.rst:531
+#: ../../c-api/gcsupport.rst:530
 msgid ""
 "Type of the visitor function to be passed "
 "to :c:func:`PyUnstable_GC_VisitObjects`. *arg* is the same as the *arg* "
