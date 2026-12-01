@@ -459,6 +459,12 @@ to the handler.  The <em>visit</em> function must not be called with a <code cla
 object argument.  If <em>visit</em> returns a non-zero value, that value should be
 returned immediately.
 Otherwise, return zero.</p>
+<p>The garbage collector can call <a class="reference internal" href="typeobj.html#c.PyTypeObject.tp_traverse" title="PyTypeObject.tp_traverse"><code class="xref c c-member docutils literal notranslate"><span class="pre">tp_traverse</span></code></a> more
+than once for the same object during a collection.  If the object's
+references do not change, each traversal must visit the same references.
+In particular, do not skip a reference because a lock is busy.
+If one traversal visits a reference and a later traversal skips it, the
+collector can clear an object that is still reachable.</p>
 <p>A typical <code class="xref c c-member docutils literal notranslate"><span class="pre">tp_traverse</span></code> function calls the <a class="reference internal" href="#c.Py_VISIT" title="Py_VISIT"><code class="xref c c-func docutils literal notranslate"><span class="pre">Py_VISIT()</span></code></a>
 convenience macro on each of the instance's members that are Python
 objects that the instance owns.
@@ -520,13 +526,6 @@ Also, unless documented otherwise, functions that happen to not have side
 effects may start having them in future versions, without warning.</p>
 <p>For a list of safe functions, see a
 <a class="reference internal" href="#duringgc-functions"><span class="std std-ref">separate section</span></a> below.</p>
-<p>If an error occurs during traversal, ignore it and return 0.
-If <code class="docutils literal notranslate"><span class="pre">tp_traverse</span></code> fails to visit some strong references, garbage reference
-cycles involving the skipped references will not be reliably broken,
-but correctness won't be affected.
-For example, if traversal requires a lock that cannot be acquired promptly,
-skip the traversal.
-The garbage collector will visit your object again in a future pass.</p>
 <div class="admonition note">
 <p class="admonition-title">備註</p>
 <p>The <a class="reference internal" href="#c.Py_VISIT" title="Py_VISIT"><code class="xref c c-func docutils literal notranslate"><span class="pre">Py_VISIT()</span></code></a> call may be skipped for those members that provably
@@ -903,7 +902,7 @@ values are reserved for now so behavior on returning anything else is undefined.
 <a href="https://www.python.org/psf/donations/">敬請捐贈。</a>
 <br>
     <br>
-      最後更新於 11月 16, 2026 (18:10 UTC)。
+      最後更新於 12月 01, 2026 (07:41 UTC)。
     
       <a href="/bugs.html">發現 bug</a>？
     

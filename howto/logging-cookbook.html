@@ -575,11 +575,10 @@ scenario where you want to arrange things as follows:</p>
 <span class="p">}</span>
 </pre></div>
 </div>
-<p>This configuration does <em>almost</em> what we want, except that <code class="docutils literal notranslate"><span class="pre">sys.stdout</span></code> would show messages
-of severity <code class="docutils literal notranslate"><span class="pre">ERROR</span></code> and only events of this severity and higher will be tracked
-as well as <code class="docutils literal notranslate"><span class="pre">INFO</span></code> and <code class="docutils literal notranslate"><span class="pre">WARNING</span></code> messages. To prevent this, we can set up a filter which
-excludes those messages and add it to the relevant handler. This can be configured by
-adding a <code class="docutils literal notranslate"><span class="pre">filters</span></code> section parallel to <code class="docutils literal notranslate"><span class="pre">formatters</span></code> and <code class="docutils literal notranslate"><span class="pre">handlers</span></code>:</p>
+<p>This configuration does <em>almost</em> what we want, except that <code class="docutils literal notranslate"><span class="pre">sys.stdout</span></code> would
+also show messages of severity <code class="docutils literal notranslate"><span class="pre">ERROR</span></code> and above. To exclude those messages,
+we can add a filter to the stdout handler. This can be configured by adding a
+<code class="docutils literal notranslate"><span class="pre">filters</span></code> section parallel to <code class="docutils literal notranslate"><span class="pre">formatters</span></code> and <code class="docutils literal notranslate"><span class="pre">handlers</span></code>:</p>
 <div class="highlight-json notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
 <span class="w">    </span><span class="nt">"filters"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 <span class="w">        </span><span class="nt">"warnings_and_below"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
@@ -786,9 +785,9 @@ socket library code, below the Python layer, and outside your control).</p>
 <a class="reference internal" href="../library/logging.handlers.html#logging.handlers.QueueHandler" title="logging.handlers.QueueHandler"><code class="xref py py-class docutils literal notranslate"><span class="pre">QueueHandler</span></code></a> to those loggers which are accessed from
 performance-critical threads. They simply write to their queue, which can be
 sized to a large enough capacity or initialized with no upper bound to their
-size. The write to the queue will typically be accepted quickly, though you
-will probably need to catch the <a class="reference internal" href="../library/queue.html#queue.Full" title="queue.Full"><code class="xref py py-exc docutils literal notranslate"><span class="pre">queue.Full</span></code></a> exception as a precaution
-in your code. If you are a library developer who has performance-critical
+size. The write to the queue will typically be accepted quickly. If a bounded
+queue is full, <a class="reference internal" href="../library/logging.handlers.html#logging.handlers.QueueHandler" title="logging.handlers.QueueHandler"><code class="xref py py-class docutils literal notranslate"><span class="pre">QueueHandler</span></code></a> calls <a class="reference internal" href="../library/logging.html#logging.Handler.handleError" title="logging.Handler.handleError"><code class="xref py py-meth docutils literal notranslate"><span class="pre">handleError()</span></code></a>
+with the record. If you are a library developer who has performance-critical
 threads in their code, be sure to document this (together with a suggestion to
 attach only <code class="docutils literal notranslate"><span class="pre">QueueHandlers</span></code> to your loggers) for the benefit of other
 developers who will use your code.</p>
@@ -1780,8 +1779,8 @@ logging_rotatingfile_example.out.5
 </div>
 <p>The most current file is always <code class="file docutils literal notranslate"><span class="pre">logging_rotatingfile_example.out</span></code>,
 and each time it reaches the size limit it is renamed with the suffix
-<code class="docutils literal notranslate"><span class="pre">.1</span></code>. Each of the existing backup files is renamed to increment the suffix
-(<code class="docutils literal notranslate"><span class="pre">.1</span></code> becomes <code class="docutils literal notranslate"><span class="pre">.2</span></code>, etc.)  and the <code class="docutils literal notranslate"><span class="pre">.6</span></code> file is erased.</p>
+<code class="docutils literal notranslate"><span class="pre">.1</span></code>. Before this happens, the oldest backup (<code class="docutils literal notranslate"><span class="pre">.5</span></code>), if present, is
+deleted and the remaining backups are renamed (<code class="docutils literal notranslate"><span class="pre">.4</span></code> becomes <code class="docutils literal notranslate"><span class="pre">.5</span></code>, etc.).</p>
 <p>Obviously this example sets the log length much too small as an extreme
 example.  You would want to set <em>maxBytes</em> to an appropriate value.</p>
 </section>
@@ -1952,7 +1951,7 @@ instance.</p></li>
 <li><p><a class="reference internal" href="../library/logging.html#logging.makeLogRecord" title="logging.makeLogRecord"><code class="xref py py-func docutils literal notranslate"><span class="pre">makeLogRecord()</span></code></a>, which is called with a dictionary containing
 attributes to be added to the LogRecord. This is typically invoked when a
 suitable dictionary has been received over the network (e.g. in pickle form
-via a <a class="reference internal" href="../library/logging.handlers.html#logging.handlers.SocketHandler" title="logging.handlers.SocketHandler"><code class="xref py py-class docutils literal notranslate"><span class="pre">SocketHandler</span></code></a>, or in JSON form via an
+via a <a class="reference internal" href="../library/logging.handlers.html#logging.handlers.SocketHandler" title="logging.handlers.SocketHandler"><code class="xref py py-class docutils literal notranslate"><span class="pre">SocketHandler</span></code></a>, or as URL-encoded data via an
 <a class="reference internal" href="../library/logging.handlers.html#logging.handlers.HTTPHandler" title="logging.handlers.HTTPHandler"><code class="xref py py-class docutils literal notranslate"><span class="pre">HTTPHandler</span></code></a>).</p></li>
 </ul>
 <p>This has usually meant that if you need to do anything special with a
@@ -1977,11 +1976,7 @@ do simply by adding new packages or modules and doing</p>
 <div class="highlight-python3 notranslate"><div class="highlight"><pre><span></span><span class="n">logger</span> <span class="o">=</span> <span class="n">logging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="vm">__name__</span><span class="p">)</span>
 </pre></div>
 </div>
-<p>at module level). It's probably one too many things to think about. Developers
-could also add the filter to a <a class="reference internal" href="../library/logging.handlers.html#logging.NullHandler" title="logging.NullHandler"><code class="xref py py-class docutils literal notranslate"><span class="pre">NullHandler</span></code></a> attached to their
-top-level logger, but this would not be invoked if an application developer
-attached a handler to a lower-level library logger --- so output from that
-handler would not reflect the intentions of the library developer.</p>
+<p>at module level). It's probably one too many things to think about.</p>
 <p>In Python 3.2 and later, <a class="reference internal" href="../library/logging.html#logging.LogRecord" title="logging.LogRecord"><code class="xref py py-class docutils literal notranslate"><span class="pre">LogRecord</span></code></a> creation is done through a
 factory, which you can specify. The factory is just a callable you can set with
 <a class="reference internal" href="../library/logging.html#logging.setLogRecordFactory" title="logging.setLogRecordFactory"><code class="xref py py-func docutils literal notranslate"><span class="pre">setLogRecordFactory()</span></code></a>, and interrogate with
@@ -2052,15 +2047,15 @@ data needed by the handler to create the socket:</p>
 <p>You can also subclass <a class="reference internal" href="../library/logging.handlers.html#logging.handlers.QueueListener" title="logging.handlers.QueueListener"><code class="xref py py-class docutils literal notranslate"><span class="pre">QueueListener</span></code></a> to get messages from other kinds
 of queues, for example a ZeroMQ 'subscribe' socket. Here's an example:</p>
 <div class="highlight-python3 notranslate"><div class="highlight"><pre><span></span><span class="k">class</span><span class="w"> </span><span class="nc">ZeroMQSocketListener</span><span class="p">(</span><span class="n">QueueListener</span><span class="p">):</span>
-    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">uri</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="n">handlers</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">ctx</span> <span class="o">=</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'ctx'</span><span class="p">)</span> <span class="ow">or</span> <span class="n">zmq</span><span class="o">.</span><span class="n">Context</span><span class="p">()</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">uri</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="n">handlers</span><span class="p">,</span> <span class="n">ctx</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">ctx</span> <span class="o">=</span> <span class="n">ctx</span> <span class="ow">or</span> <span class="n">zmq</span><span class="o">.</span><span class="n">Context</span><span class="p">()</span>
         <span class="n">socket</span> <span class="o">=</span> <span class="n">zmq</span><span class="o">.</span><span class="n">Socket</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">ctx</span><span class="p">,</span> <span class="n">zmq</span><span class="o">.</span><span class="n">SUB</span><span class="p">)</span>
         <span class="n">socket</span><span class="o">.</span><span class="n">setsockopt_string</span><span class="p">(</span><span class="n">zmq</span><span class="o">.</span><span class="n">SUBSCRIBE</span><span class="p">,</span> <span class="s1">''</span><span class="p">)</span>  <span class="c1"># subscribe to everything</span>
         <span class="n">socket</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="n">uri</span><span class="p">)</span>
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">socket</span><span class="p">,</span> <span class="o">*</span><span class="n">handlers</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">dequeue</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-        <span class="n">msg</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">queue</span><span class="o">.</span><span class="n">recv_json</span><span class="p">()</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">dequeue</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">block</span><span class="p">):</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">queue</span><span class="o">.</span><span class="n">recv_json</span><span class="p">(</span><span class="n">flags</span><span class="o">=</span><span class="mi">0</span> <span class="k">if</span> <span class="n">block</span> <span class="k">else</span> <span class="n">zmq</span><span class="o">.</span><span class="n">NOBLOCK</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">logging</span><span class="o">.</span><span class="n">makeLogRecord</span><span class="p">(</span><span class="n">msg</span><span class="p">)</span>
 </pre></div>
 </div>
@@ -2361,7 +2356,7 @@ works:</p>
 <span class="kn">import</span><span class="w"> </span><span class="nn">logging.config</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">logging.handlers</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">multiprocessing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Process</span><span class="p">,</span> <span class="n">Queue</span><span class="p">,</span> <span class="n">Event</span><span class="p">,</span> <span class="n">current_process</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">multiprocessing</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_start_method</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">random</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">time</span>
 
@@ -2397,13 +2392,8 @@ works:</p>
     <span class="n">logging</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">dictConfig</span><span class="p">(</span><span class="n">config</span><span class="p">)</span>
     <span class="n">listener</span> <span class="o">=</span> <span class="n">logging</span><span class="o">.</span><span class="n">handlers</span><span class="o">.</span><span class="n">QueueListener</span><span class="p">(</span><span class="n">q</span><span class="p">,</span> <span class="n">MyHandler</span><span class="p">())</span>
     <span class="n">listener</span><span class="o">.</span><span class="n">start</span><span class="p">()</span>
-    <span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">name</span> <span class="o">==</span> <span class="s1">'posix'</span><span class="p">:</span>
-        <span class="c1"># On POSIX, the setup logger will have been configured in the</span>
-        <span class="c1"># parent process, but should have been disabled following the</span>
-        <span class="c1"># dictConfig call.</span>
-        <span class="c1"># On Windows, since fork isn't used, the setup logger won't</span>
-        <span class="c1"># exist in the child, so it would be created and the message</span>
-        <span class="c1"># would appear - hence the "if posix" clause.</span>
+    <span class="k">if</span> <span class="n">get_start_method</span><span class="p">()</span> <span class="o">==</span> <span class="s1">'fork'</span><span class="p">:</span>
+        <span class="c1"># dictConfig disables the setup logger inherited from the parent.</span>
         <span class="n">logger</span> <span class="o">=</span> <span class="n">logging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="s1">'setup'</span><span class="p">)</span>
         <span class="n">logger</span><span class="o">.</span><span class="n">critical</span><span class="p">(</span><span class="s1">'Should not appear, because of disabled logger ...'</span><span class="p">)</span>
     <span class="n">stop_event</span><span class="o">.</span><span class="n">wait</span><span class="p">()</span>
@@ -2428,13 +2418,8 @@ works:</p>
               <span class="n">logging</span><span class="o">.</span><span class="n">CRITICAL</span><span class="p">]</span>
     <span class="n">loggers</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'foo'</span><span class="p">,</span> <span class="s1">'foo.bar'</span><span class="p">,</span> <span class="s1">'foo.bar.baz'</span><span class="p">,</span>
                <span class="s1">'spam'</span><span class="p">,</span> <span class="s1">'spam.ham'</span><span class="p">,</span> <span class="s1">'spam.ham.eggs'</span><span class="p">]</span>
-    <span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">name</span> <span class="o">==</span> <span class="s1">'posix'</span><span class="p">:</span>
-        <span class="c1"># On POSIX, the setup logger will have been configured in the</span>
-        <span class="c1"># parent process, but should have been disabled following the</span>
-        <span class="c1"># dictConfig call.</span>
-        <span class="c1"># On Windows, since fork isn't used, the setup logger won't</span>
-        <span class="c1"># exist in the child, so it would be created and the message</span>
-        <span class="c1"># would appear - hence the "if posix" clause.</span>
+    <span class="k">if</span> <span class="n">get_start_method</span><span class="p">()</span> <span class="o">==</span> <span class="s1">'fork'</span><span class="p">:</span>
+        <span class="c1"># dictConfig disables the setup logger inherited from the parent.</span>
         <span class="n">logger</span> <span class="o">=</span> <span class="n">logging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="s1">'setup'</span><span class="p">)</span>
         <span class="n">logger</span><span class="o">.</span><span class="n">critical</span><span class="p">(</span><span class="s1">'Should not appear, because of disabled logger ...'</span><span class="p">)</span>
     <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">100</span><span class="p">):</span>
@@ -2461,9 +2446,7 @@ works:</p>
     <span class="p">}</span>
     <span class="c1"># The worker process configuration is just a QueueHandler attached to the</span>
     <span class="c1"># root logger, which allows all messages to be sent to the queue.</span>
-    <span class="c1"># We disable existing loggers to disable the "setup" logger used in the</span>
-    <span class="c1"># parent process. This is needed on POSIX because the logger will</span>
-    <span class="c1"># be there in the child following a fork().</span>
+    <span class="c1"># Disable the parent's "setup" logger if it was inherited via fork.</span>
     <span class="n">config_worker</span> <span class="o">=</span> <span class="p">{</span>
         <span class="s1">'version'</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span>
         <span class="s1">'disable_existing_loggers'</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
@@ -2481,9 +2464,7 @@ works:</p>
     <span class="c1"># The listener process configuration shows that the full flexibility of</span>
     <span class="c1"># logging configuration is available to dispatch events to handlers however</span>
     <span class="c1"># you want.</span>
-    <span class="c1"># We disable existing loggers to disable the "setup" logger used in the</span>
-    <span class="c1"># parent process. This is needed on POSIX because the logger will</span>
-    <span class="c1"># be there in the child following a fork().</span>
+    <span class="c1"># Disable the parent's "setup" logger if it was inherited via fork.</span>
     <span class="n">config_listener</span> <span class="o">=</span> <span class="p">{</span>
         <span class="s1">'version'</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span>
         <span class="s1">'disable_existing_loggers'</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
@@ -4067,11 +4048,9 @@ WARNING:demo:ZeroDivisionError: division by zero
 <h2>How to uniformly handle newlines in logging output<a class="headerlink" href="#how-to-uniformly-handle-newlines-in-logging-output" title="連結到這個標頭">¶</a></h2>
 <p>Usually, messages that are logged (say to console or file) consist of a single
 line of text. However, sometimes there is a need to handle messages with
-multiple lines - whether because a logging format string contains newlines, or
-logged data contains newlines. If you want to handle such messages uniformly, so
-that each line in the logged message appears uniformly formatted as if it was
-logged separately, you can do this using a handler mixin, as in the following
-snippet:</p>
+multiple lines because the message or its arguments contain newlines.
+To format each line as if it were logged separately, you can use a handler
+mixin, as in the following snippet:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># Assume this is in a module mymixins.py</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">copy</span>
 
@@ -4442,7 +4421,7 @@ more fine-grained than that).</p>
 <a href="https://www.python.org/psf/donations/">敬請捐贈。</a>
 <br>
     <br>
-      最後更新於 11月 16, 2026 (18:10 UTC)。
+      最後更新於 12月 01, 2026 (07:41 UTC)。
     
       <a href="/bugs.html">發現 bug</a>？
     

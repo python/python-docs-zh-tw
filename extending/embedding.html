@@ -96,6 +96,7 @@
 <li><a class="reference internal" href="#extending-embedded-python">擴充嵌入式 Python</a></li>
 <li><a class="reference internal" href="#embedding-python-in-c">在 C++ 中嵌入 Python</a></li>
 <li><a class="reference internal" href="#compiling-and-linking-under-unix-like-systems">在類 Unix 系統下編譯和連結</a></li>
+<li><a class="reference internal" href="#linking-for-one-or-several-python-versions-on-linux">Linking for one or several Python versions on Linux</a></li>
 </ul>
 </li>
 </ul>
@@ -489,6 +490,168 @@ memory space and loading the file contents.</p>
 </pre></div>
 </div>
 </section>
+<section id="linking-for-one-or-several-python-versions-on-linux">
+<span id="embedding-python-versions"></span><h2>Linking for one or several Python versions on Linux<a class="headerlink" href="#linking-for-one-or-several-python-versions-on-linux" title="連結到這個標頭">¶</a></h2>
+<p>The flags obtained from <code class="docutils literal notranslate"><span class="pre">pythonX.Y-config</span> <span class="pre">--ldflags</span> <span class="pre">--embed</span></code> link the
+application against one minor version of Python.
+If that Python was built as a shared library, the executable records a
+dependency on the versioned library, such as <code class="file docutils literal notranslate"><span class="pre">libpython3.12.so.1.0</span></code>,
+and expected that specific minor version at runtime.
+This is the recommended setup for most host (embedding) applications.
+Build the application for each Python version that it supports,
+or distribute it together with the Python that it was built with.</p>
+<p>Using the <a class="reference internal" href="../c-api/stable.html#limited-c-api"><span class="std std-ref">Limited API</span></a> does not change this.
+Defining <a class="reference internal" href="../c-api/stable.html#c.Py_LIMITED_API" title="Py_LIMITED_API"><code class="xref c c-macro docutils literal notranslate"><span class="pre">Py_LIMITED_API</span></code></a> restricts your source code to API that is
+compatible across minor versions, but the library dependency is recorded when
+linking, so the executable still requires <code class="file docutils literal notranslate"><span class="pre">libpython3.12.so.1.0</span></code>.</p>
+<p>A binary that needs to run with several minor Python versions must use only
+the Limited API and must <em>also</em> avoid the versioned dependency.</p>
+<div class="admonition warning">
+<p class="admonition-title">警告</p>
+<p>Host applications that use the <a class="reference internal" href="../c-api/stable.html#limited-c-api"><span class="std std-ref">Limited API</span></a>
+must be aware of the following limitations:</p>
+<ul class="simple">
+<li><p>It can only initialize Python with <a class="reference internal" href="../c-api/interp-lifecycle.html#c.Py_Initialize" title="Py_Initialize"><code class="xref c c-func docutils literal notranslate"><span class="pre">Py_Initialize()</span></code></a> or
+<a class="reference internal" href="../c-api/interp-lifecycle.html#c.Py_InitializeEx" title="Py_InitializeEx"><code class="xref c c-func docutils literal notranslate"><span class="pre">Py_InitializeEx()</span></code></a>, which set Python up much like the
+<strong class="program">python</strong> command does.
+They honor <span class="target" id="index-0"></span><a class="reference internal" href="../using/cmdline.html#envvar-PYTHONHOME"><code class="xref std std-envvar docutils literal notranslate"><span class="pre">PYTHONHOME</span></code></a> and <span class="target" id="index-1"></span><a class="reference internal" href="../using/cmdline.html#envvar-PYTHONPATH"><code class="xref std std-envvar docutils literal notranslate"><span class="pre">PYTHONPATH</span></code></a>, add the
+<a class="reference internal" href="../library/site.html#site.USER_SITE" title="site.USER_SITE"><code class="xref py py-data docutils literal notranslate"><span class="pre">user</span> <span class="pre">site-packages</span> <span class="pre">directory</span></code></a> to
+<a class="reference internal" href="../library/sys.html#sys.path" title="sys.path"><code class="xref py py-data docutils literal notranslate"><span class="pre">sys.path</span></code></a>, and terminate the process if initialization fails.
+They set <a class="reference internal" href="../library/sys.html#sys.executable" title="sys.executable"><code class="xref py py-data docutils literal notranslate"><span class="pre">sys.executable</span></code></a> to the <strong class="program">python3</strong> program found
+on <code class="xref std std-envvar docutils literal notranslate"><span class="pre">PATH</span></code>, which can belong to a different Python installation
+than the library that was loaded.
+The functions that accept an
+<a class="reference internal" href="../c-api/init_config.html#init-isolated-conf"><span class="std std-ref">isolated configuration</span></a>,
+<a class="reference internal" href="../c-api/interp-lifecycle.html#c.Py_InitializeFromConfig" title="Py_InitializeFromConfig"><code class="xref c c-func docutils literal notranslate"><span class="pre">Py_InitializeFromConfig()</span></code></a> and
+<a class="reference internal" href="../c-api/init_config.html#c.Py_InitializeFromInitConfig" title="Py_InitializeFromInitConfig"><code class="xref c c-func docutils literal notranslate"><span class="pre">Py_InitializeFromInitConfig()</span></code></a>, are not part of the Limited API.</p></li>
+<li><p>The Python that gets loaded is only known at run-time.
+Checking that it is suitable is up to the application.
+An incompatible Python, such as a too-old or too-new version,
+is not rejected automatically.</p></li>
+<li><p>The Stable ABI keeps functions available in later versions, but it does
+not guarantee identical behavior.
+The default configuration and the way <a class="reference internal" href="../library/sys.html#sys.path" title="sys.path"><code class="xref py py-data docutils literal notranslate"><span class="pre">sys.path</span></code></a> is computed can
+change between Python versions, and between installations of the same
+version.
+Test the application with every Python version and installation that it
+is meant to support.
+See also <a class="reference internal" href="../c-api/stable.html#limited-api-caveats"><span class="std std-ref">Stable ABI Caveats</span></a>.</p></li>
+</ul>
+</div>
+<p>A Python built with <a class="reference internal" href="../using/configure.html#cmdoption-enable-shared"><code class="xref std std-option docutils literal notranslate"><span class="pre">--enable-shared</span></code></a> and without
+<a class="reference internal" href="../using/configure.html#cmdoption-with-pydebug"><code class="xref std std-option docutils literal notranslate"><span class="pre">--with-pydebug</span></code></a> installs <code class="file docutils literal notranslate"><span class="pre">libpython3.so</span></code> next to the versioned
+library.
+When the dynamic loader loads this library, it also loads the versioned
+library that it was built with, and symbols looked up through
+<code class="file docutils literal notranslate"><span class="pre">libpython3.so</span></code> are found in the versioned library.
+An application can therefore load <code class="file docutils literal notranslate"><span class="pre">libpython3.so</span></code> with
+<em class="manpage"><a class="manpage reference external" href="https://manpages.debian.org/dlopen(3)">dlopen(3)</a></em> and look up each function that it uses with
+<em class="manpage"><a class="manpage reference external" href="https://manpages.debian.org/dlsym(3)">dlsym(3)</a></em>.</p>
+<p>This only works at run time.
+When linking an executable, the linker does not use the dependencies of a
+library to resolve symbols, and <code class="file docutils literal notranslate"><span class="pre">libpython3.so</span></code> defines no Python
+symbols of its own, so linking with <code class="docutils literal notranslate"><span class="pre">-lpython3</span></code> fails with
+<code class="docutils literal notranslate"><span class="pre">undefined</span> <span class="pre">reference</span></code> errors.</p>
+<p>For example, with Python 3.12 as the oldest supported version:</p>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span class="cp">#define Py_LIMITED_API 0x030c0000  </span><span class="cm">/* Limited API 3.12 */</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;Python.h&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;dlfcn.h&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+
+<span class="cm">/* The API this application uses, declared as in Python.h.</span>
+<span class="cm">   Everything is reached through these pointers. */</span>
+<span class="k">static</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="o">*</span><span class="n">Version</span><span class="p">;</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="p">(</span><span class="o">*</span><span class="n">GetVersion</span><span class="p">)(</span><span class="kt">void</span><span class="p">);</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="n">InitializeEx</span><span class="p">)(</span><span class="kt">int</span><span class="p">);</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="n">FinalizeEx</span><span class="p">)(</span><span class="kt">void</span><span class="p">);</span>
+<span class="p">}</span><span class="w"> </span><span class="n">py</span><span class="p">;</span>
+
+<span class="cp">#define LOAD(lib, pointer, name) \</span>
+<span class="cp">    ((*(void **)&amp;(pointer) = dlsym(lib, name)) != NULL)</span>
+
+<span class="kt">int</span>
+<span class="nf">main</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">argc</span><span class="p">,</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">argv</span><span class="p">[])</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="cm">/* For brevity, the path comes from the command line.  A real</span>
+<span class="cm">       application reads it from its own configuration. */</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">argc</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">argv</span><span class="p">[</span><span class="mi">1</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="sc">'/'</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">fprintf</span><span class="p">(</span><span class="n">stderr</span><span class="p">,</span><span class="w"> </span><span class="s">"usage: %s /absolute/path/to/libpython3.so</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span>
+<span class="w">                </span><span class="n">argv</span><span class="p">[</span><span class="mi">0</span><span class="p">]);</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="cm">/* RTLD_GLOBAL is required: it lets the extension modules that</span>
+<span class="cm">       Python imports find Python's symbols. */</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">lib</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">dlopen</span><span class="p">(</span><span class="n">argv</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span><span class="w"> </span><span class="n">RTLD_NOW</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">RTLD_GLOBAL</span><span class="p">);</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">lib</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="nb">NULL</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">fprintf</span><span class="p">(</span><span class="n">stderr</span><span class="p">,</span><span class="w"> </span><span class="s">"Python is not available: %s</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">dlerror</span><span class="p">());</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">LOAD</span><span class="p">(</span><span class="n">lib</span><span class="p">,</span><span class="w"> </span><span class="n">py</span><span class="p">.</span><span class="n">Version</span><span class="p">,</span><span class="w"> </span><span class="s">"Py_Version"</span><span class="p">)</span>
+<span class="w">        </span><span class="o">||</span><span class="w"> </span><span class="o">!</span><span class="n">LOAD</span><span class="p">(</span><span class="n">lib</span><span class="p">,</span><span class="w"> </span><span class="n">py</span><span class="p">.</span><span class="n">GetVersion</span><span class="p">,</span><span class="w"> </span><span class="s">"Py_GetVersion"</span><span class="p">)</span>
+<span class="w">        </span><span class="o">||</span><span class="w"> </span><span class="o">!</span><span class="n">LOAD</span><span class="p">(</span><span class="n">lib</span><span class="p">,</span><span class="w"> </span><span class="n">py</span><span class="p">.</span><span class="n">InitializeEx</span><span class="p">,</span><span class="w"> </span><span class="s">"Py_InitializeEx"</span><span class="p">)</span>
+<span class="w">        </span><span class="o">||</span><span class="w"> </span><span class="o">!</span><span class="n">LOAD</span><span class="p">(</span><span class="n">lib</span><span class="p">,</span><span class="w"> </span><span class="n">py</span><span class="p">.</span><span class="n">FinalizeEx</span><span class="p">,</span><span class="w"> </span><span class="s">"Py_FinalizeEx"</span><span class="p">))</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">        </span><span class="n">fprintf</span><span class="p">(</span><span class="n">stderr</span><span class="p">,</span><span class="w"> </span><span class="s">"Unsupported Python: %s</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">dlerror</span><span class="p">());</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="n">py</span><span class="p">.</span><span class="n">Version</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">Py_LIMITED_API</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">fprintf</span><span class="p">(</span><span class="n">stderr</span><span class="p">,</span><span class="w"> </span><span class="s">"Python %s is older than 3.12</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">py</span><span class="p">.</span><span class="n">GetVersion</span><span class="p">());</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="n">py</span><span class="p">.</span><span class="n">InitializeEx</span><span class="p">(</span><span class="mi">0</span><span class="p">);</span>
+<span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"Loaded Python %s</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">py</span><span class="p">.</span><span class="n">GetVersion</span><span class="p">());</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">py</span><span class="p">.</span><span class="n">FinalizeEx</span><span class="p">()</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="mi">120</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<p>Compile the program with Python's headers, but without the output of
+<code class="docutils literal notranslate"><span class="pre">--ldflags</span></code>:</p>
+<div class="highlight-shell-session notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>gcc<span class="w"> </span><span class="k">$(</span>/opt/bin/python3.12-config<span class="w"> </span>--includes<span class="k">)</span><span class="w"> </span>-o<span class="w"> </span>myapp<span class="w"> </span>myapp.c
+<span class="gp">$ </span>./myapp<span class="w"> </span>/usr/local/lib/libpython3.so
+<span class="go">Loaded Python 3.14.10 (main, Nov  5 2026, 09:47:10) [GCC 14.2.0]</span>
+</pre></div>
+</div>
+<p>No Python library is passed to the linker, so the executable does not depend
+on one.
+You can check this with <code class="docutils literal notranslate"><span class="pre">readelf</span></code>:</p>
+<div class="highlight-shell-session notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>readelf<span class="w"> </span>-d<span class="w"> </span>myapp<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>NEEDED
+<span class="go"> 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]</span>
+</pre></div>
+</div>
+<p>For the same reason, Python functions can only be called through such
+pointers.
+This includes the functions that macros in <code class="file docutils literal notranslate"><span class="pre">Python.h</span></code> expand to:
+for example, call <a class="reference internal" href="../c-api/refcounting.html#c.Py_DecRef" title="Py_DecRef"><code class="xref c c-func docutils literal notranslate"><span class="pre">Py_DecRef()</span></code></a> through a pointer instead of using
+<a class="reference internal" href="../c-api/refcounting.html#c.Py_DECREF" title="Py_DECREF"><code class="xref c c-func docutils literal notranslate"><span class="pre">Py_DECREF()</span></code></a>.</p>
+<ul class="simple">
+<li><p>The path passed to <code class="docutils literal notranslate"><span class="pre">dlopen()</span></code> selects the code that runs in your process.
+It should come from a trusted source and name a file that only trusted
+users can replace.</p></li>
+<li><p>Use an absolute path.
+The dynamic loader looks for a name without a slash in its usual search
+path, such as <code class="xref std std-envvar docutils literal notranslate"><span class="pre">LD_LIBRARY_PATH</span></code> and the system library directories.
+It looks for the versioned library that <code class="file docutils literal notranslate"><span class="pre">libpython3.so</span></code> depends on in
+the same way, and not next to <code class="file docutils literal notranslate"><span class="pre">libpython3.so</span></code>.
+To choose the exact file, pass the absolute path of the versioned library
+to <code class="docutils literal notranslate"><span class="pre">dlopen()</span></code> instead.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">RTLD_GLOBAL</span></code> is required.
+Extension modules are generally not linked against a Python library,
+so Python can only import them if its symbols are visible globally.</p></li>
+</ul>
+<p class="rubric">Unsupported workaround: renaming the dependency after linking</p>
+<p>Some applications are instead linked against a versioned library as described
+<a class="reference internal" href="#compiling"><span class="std std-ref">above</span></a>, and the dependency recorded in the executable is
+then renamed to <code class="file docutils literal notranslate"><span class="pre">libpython3.so</span></code>, for example with <code class="docutils literal notranslate"><span class="pre">patchelf</span></code>.</p>
+<div class="admonition warning">
+<p class="admonition-title">警告</p>
+<p>Renaming the dependency this way is unsupported.
+Nothing checks that such an executable only uses the Stable ABI, and it
+can contain copies of Python data, such as <code class="docutils literal notranslate"><span class="pre">PyLong_Type</span></code>, whose size
+differs between Python versions.</p>
+</div>
+</section>
 </section>
 
 
@@ -508,6 +671,7 @@ memory space and loading the file contents.</p>
 <li><a class="reference internal" href="#extending-embedded-python">擴充嵌入式 Python</a></li>
 <li><a class="reference internal" href="#embedding-python-in-c">在 C++ 中嵌入 Python</a></li>
 <li><a class="reference internal" href="#compiling-and-linking-under-unix-like-systems">在類 Unix 系統下編譯和連結</a></li>
+<li><a class="reference internal" href="#linking-for-one-or-several-python-versions-on-linux">Linking for one or several Python versions on Linux</a></li>
 </ul>
 </li>
 </ul>
@@ -634,7 +798,7 @@ memory space and loading the file contents.</p>
 <a href="https://www.python.org/psf/donations/">敬請捐贈。</a>
 <br>
     <br>
-      最後更新於 11月 16, 2026 (18:10 UTC)。
+      最後更新於 12月 01, 2026 (07:41 UTC)。
     
       <a href="/bugs.html">發現 bug</a>？
     

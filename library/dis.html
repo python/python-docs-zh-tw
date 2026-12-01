@@ -1686,10 +1686,20 @@ call to <a class="reference internal" href="../builtins/functions.html#super" ti
 <dl class="std opcode">
 <dt class="sig sig-object std" id="opcode-IMPORT_NAME">
 <span class="sig-name descname"><span class="pre">IMPORT_NAME</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="pre">namei</span></em><span class="sig-paren">)</span><a class="headerlink" href="#opcode-IMPORT_NAME" title="連結到這個定義">¶</a></dt>
-<dd><p>Imports the module <code class="docutils literal notranslate"><span class="pre">co_names[namei]</span></code>.  <code class="docutils literal notranslate"><span class="pre">STACK[-1]</span></code> and <code class="docutils literal notranslate"><span class="pre">STACK[-2]</span></code> are
-popped and provide the <em>fromlist</em> and <em>level</em> arguments of <a class="reference internal" href="../builtins/functions.html#import__" title="__import__"><code class="xref py py-func docutils literal notranslate"><span class="pre">__import__()</span></code></a>.
-The module object is pushed onto the stack.  The current namespace is not affected: for a proper import statement, a subsequent <a class="reference internal" href="#opcode-STORE_FAST"><code class="xref std std-opcode docutils literal notranslate"><span class="pre">STORE_FAST</span></code></a> instruction
-modifies the namespace.</p>
+<dd><p>Imports the module <code class="docutils literal notranslate"><span class="pre">co_names[namei</span> <span class="pre">&gt;&gt;</span> <span class="pre">2]</span></code>. <code class="docutils literal notranslate"><span class="pre">STACK[-1]</span></code> and
+<code class="docutils literal notranslate"><span class="pre">STACK[-2]</span></code> supply the <em>fromlist</em> and <em>level</em> arguments of the import.
+The instruction removes both values from the stack.
+The result is a module object or a
+<a class="reference internal" href="types.html#types.LazyImportType" title="types.LazyImportType"><code class="xref py py-class docutils literal notranslate"><span class="pre">lazy</span> <span class="pre">import</span> <span class="pre">proxy</span></code></a>.
+The instruction pushes the result onto the stack.</p>
+<p>The instruction does not change the current namespace.
+For <code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">spam</span></code>, a subsequent store instruction binds the result.</p>
+<p>The two lowest bits of <em>namei</em> control <a class="reference internal" href="../reference/simple_stmts.html#lazy-imports"><span class="std std-ref">lazy imports</span></a>.
+Bit <code class="docutils literal notranslate"><span class="pre">0</span></code> marks an explicit lazy import. Bit <code class="docutils literal notranslate"><span class="pre">1</span></code> forces an eager import.
+If both bits are zero, the runtime lazy import controls apply.</p>
+<div class="versionchanged">
+<p><span class="versionmodified changed">在 3.15 版的變更: </span>The two lowest bits encode lazy import flags.</p>
+</div>
 </dd></dl>
 
 <dl class="std opcode">
@@ -1698,6 +1708,11 @@ modifies the namespace.</p>
 <dd><p>Loads the attribute <code class="docutils literal notranslate"><span class="pre">co_names[namei]</span></code> from the module found in <code class="docutils literal notranslate"><span class="pre">STACK[-1]</span></code>.
 The resulting object is pushed onto the stack, to be subsequently stored by a
 <a class="reference internal" href="#opcode-STORE_FAST"><code class="xref std std-opcode docutils literal notranslate"><span class="pre">STORE_FAST</span></code></a> instruction.</p>
+<p>For a <a class="reference internal" href="types.html#types.LazyImportType" title="types.LazyImportType"><code class="xref py py-class docutils literal notranslate"><span class="pre">lazy</span> <span class="pre">import</span> <span class="pre">proxy</span></code></a>, the result can
+be another proxy that represents the requested attribute.</p>
+<div class="versionchanged">
+<p><span class="versionmodified changed">在 3.15 版的變更: </span>Added support for lazy import proxies.</p>
+</div>
 </dd></dl>
 
 <dl class="std opcode">
@@ -2729,7 +2744,7 @@ are relative.</p>
 <a href="https://www.python.org/psf/donations/">敬請捐贈。</a>
 <br>
     <br>
-      最後更新於 11月 16, 2026 (18:10 UTC)。
+      最後更新於 12月 01, 2026 (07:41 UTC)。
     
       <a href="/bugs.html">發現 bug</a>？
     

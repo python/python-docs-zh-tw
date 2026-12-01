@@ -106,7 +106,9 @@
 <li><a class="reference internal" href="#the-continue-statement">7.10. <code class="xref std std-keyword docutils literal notranslate"><span class="pre">continue</span></code> 陳述式</a></li>
 <li><a class="reference internal" href="#the-import-statement">7.11. <code class="xref std std-keyword docutils literal notranslate"><span class="pre">import</span></code> 陳述式</a><ul>
 <li><a class="reference internal" href="#lazy">7.11.1. Lazy imports</a><ul>
-<li><a class="reference internal" href="#compatibility-via-lazy-modules">7.11.1.1. Compatibility via <code class="docutils literal notranslate"><span class="pre">__lazy_modules__</span></code></a></li>
+<li><a class="reference internal" href="#resolution-and-side-effects">7.11.1.1. Resolution and side effects</a></li>
+<li><a class="reference internal" href="#runtime-controls">7.11.1.2. Runtime controls</a></li>
+<li><a class="reference internal" href="#compatibility-via-lazy-modules">7.11.1.3. Compatibility via <code class="docutils literal notranslate"><span class="pre">__lazy_modules__</span></code></a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#future-statements">7.11.2. Future 陳述式</a></li>
@@ -320,7 +322,7 @@
 <div class="admonition seealso">
 <p class="admonition-title">也參考</p>
 <dl class="simple">
-<dt><span class="target" id="index-59"></span><a class="pep reference external" href="https://peps.python.org/pep-3132/"><strong>PEP 3132</strong></a> - 擴充可疊代物件拆解</dt><dd><p><code class="docutils literal notranslate"><span class="pre">*target</span></code> 功能的規格說明。</p>
+<dt><span class="target" id="index-60"></span><a class="pep reference external" href="https://peps.python.org/pep-3132/"><strong>PEP 3132</strong></a> - 擴充可疊代物件拆解</dt><dd><p><code class="docutils literal notranslate"><span class="pre">*target</span></code> 功能的規格說明。</p>
 </dd>
 </dl>
 </div>
@@ -355,9 +357,9 @@
 <div class="admonition seealso">
 <p class="admonition-title">也參考</p>
 <dl class="simple">
-<dt><span class="target" id="index-60"></span><a class="pep reference external" href="https://peps.python.org/pep-0526/"><strong>PEP 526</strong></a> - 變數註釋的語法</dt><dd><p>此提案新增了用於註釋變數型別（包括類別變數和實例變數）的語法，取代透過註解來表達的方式。</p>
+<dt><span class="target" id="index-61"></span><a class="pep reference external" href="https://peps.python.org/pep-0526/"><strong>PEP 526</strong></a> - 變數註釋的語法</dt><dd><p>此提案新增了用於註釋變數型別（包括類別變數和實例變數）的語法，取代透過註解來表達的方式。</p>
 </dd>
-<dt><span class="target" id="index-61"></span><a class="pep reference external" href="https://peps.python.org/pep-0484/"><strong>PEP 484</strong></a> - 型別提示</dt><dd><p>新增了 <a class="reference internal" href="../library/typing.html#module-typing" title="typing: Support for type hints (see :pep:`484`)."><code class="xref py py-mod docutils literal notranslate"><span class="pre">typing</span></code></a> 模組的提案，提供了可用於靜態分析工具和 IDE 的標準型別註釋語法。</p>
+<dt><span class="target" id="index-62"></span><a class="pep reference external" href="https://peps.python.org/pep-0484/"><strong>PEP 484</strong></a> - 型別提示</dt><dd><p>新增了 <a class="reference internal" href="../library/typing.html#module-typing" title="typing: Support for type hints (see :pep:`484`)."><code class="xref py py-mod docutils literal notranslate"><span class="pre">typing</span></code></a> 模組的提案，提供了可用於靜態分析工具和 IDE 的標準型別註釋語法。</p>
 </dd>
 </dl>
 </div>
@@ -597,12 +599,15 @@ on first use of that name.</p>
 inside a function, class body, or
 <a class="reference internal" href="compound_stmts.html#try"><code class="xref std std-keyword docutils literal notranslate"><span class="pre">try</span></code></a>/<a class="reference internal" href="compound_stmts.html#except"><code class="xref std std-keyword docutils literal notranslate"><span class="pre">except</span></code></a>/<a class="reference internal" href="compound_stmts.html#finally"><code class="xref std std-keyword docutils literal notranslate"><span class="pre">finally</span></code></a> block raises a
 <a class="reference internal" href="../builtins/exceptions.html#SyntaxError" title="SyntaxError"><code class="xref py py-exc docutils literal notranslate"><span class="pre">SyntaxError</span></code></a>. Star imports cannot be lazy (<code class="docutils literal notranslate"><span class="pre">lazy</span> <span class="pre">from</span> <span class="pre">module</span> <span class="pre">import</span>
-<span class="pre">*</span></code> is a syntax error), and <a class="reference internal" href="#future"><span class="std std-ref">future statements</span></a> cannot be
-lazy.</p>
-<p>When using <code class="docutils literal notranslate"><span class="pre">lazy</span> <span class="pre">from</span> <span class="pre">...</span> <span class="pre">import</span></code>, each imported name is bound to a lazy
-proxy object. The first access to any of these names triggers loading of the
-entire module and resolves only that specific name to its actual value.
-Other names remain as lazy proxies until they are accessed.</p>
+<span class="pre">*</span></code> is a syntax error). Explicit <a class="reference internal" href="#lazy"><code class="xref std std-keyword docutils literal notranslate"><span class="pre">lazy</span></code></a> syntax is also invalid for
+<a class="reference internal" href="#future"><span class="std std-ref">future statements</span></a>.</p>
+<p>With <code class="docutils literal notranslate"><span class="pre">lazy</span> <span class="pre">from</span> <span class="pre">...</span> <span class="pre">import</span></code>, each imported name can have its own proxy.
+If the module is already initialized, Python can bind an attribute without
+a proxy.
+Otherwise, the first access loads the module and resolves the requested name.
+Other names remain unresolved until access.
+If a name refers to a submodule, access loads that submodule and its
+dependencies.</p>
 <p>Example:</p>
 <div class="highlight-python3 notranslate"><div class="highlight"><pre><span></span><span class="kn">lazy</span><span class="w"> </span><span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
@@ -618,13 +623,63 @@ Other names remain as lazy proxies until they are accessed.</p>
 <p>If an error occurs during module loading (such as <a class="reference internal" href="../builtins/exceptions.html#ImportError" title="ImportError"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ImportError</span></code></a> or
 <a class="reference internal" href="../builtins/exceptions.html#SyntaxError" title="SyntaxError"><code class="xref py py-exc docutils literal notranslate"><span class="pre">SyntaxError</span></code></a>), it is raised at the point where the lazy import is first
 used, not at the import statement itself.</p>
-<p>See <span class="target" id="index-41"></span><a class="pep reference external" href="https://peps.python.org/pep-0810/"><strong>PEP 810</strong></a> for the full specification of lazy imports.</p>
+<p>The sections below describe name resolution and runtime controls.</p>
+<div class="admonition seealso">
+<p class="admonition-title">也參考</p>
+<p><span class="target" id="index-41"></span><a class="pep reference external" href="https://peps.python.org/pep-0810/"><strong>PEP 810</strong></a> provides the rationale and initial specification
+for lazy imports.</p>
+</div>
 <div class="versionadded">
 <p><span class="versionmodified added">在 3.15 版被加入.</span></p>
 </div>
+<section id="resolution-and-side-effects">
+<h4><span class="section-number">7.11.1.1. </span>Resolution and side effects<a class="headerlink" href="#resolution-and-side-effects" title="連結到這個標頭">¶</a></h4>
+<p>Python resolves a proxy when code reads the imported name or accesses that
+name as a module attribute. After resolution, Python replaces the proxy if
+the namespace permits writes and the entry still contains that proxy.</p>
+<p>Direct access through <a class="reference internal" href="../builtins/functions.html#globals" title="globals"><code class="xref py py-func docutils literal notranslate"><span class="pre">globals()</span></code></a> or a module's <a class="reference internal" href="datamodel.html#module.__dict__" title="module.__dict__"><code class="xref py py-attr docutils literal notranslate"><span class="pre">__dict__</span></code></a>
+returns the proxy without resolution. The same applies to dictionary
+iteration. <a class="reference internal" href="../builtins/functions.html#dir" title="dir"><code class="xref py py-func docutils literal notranslate"><span class="pre">dir()</span></code></a> lists the names of a module and does not resolve
+its lazy imports.
+Use <a class="reference internal" href="../library/types.html#types.LazyImportType" title="types.LazyImportType"><code class="xref py py-class docutils literal notranslate"><span class="pre">types.LazyImportType</span></code></a> to identify a proxy.
+Its <a class="reference internal" href="../library/types.html#types.LazyImportType.resolve" title="types.LazyImportType.resolve"><code class="xref py py-meth docutils literal notranslate"><span class="pre">resolve()</span></code></a> method returns the imported object.</p>
+<p>The module search occurs at resolution time. Changes to <a class="reference internal" href="../library/sys.html#sys.path" title="sys.path"><code class="xref py py-data docutils literal notranslate"><span class="pre">sys.path</span></code></a>
+or import hooks before resolution can change which module Python imports.
+Direct calls to <a class="reference internal" href="../builtins/functions.html#import__" title="__import__"><code class="xref py py-func docutils literal notranslate"><span class="pre">__import__()</span></code></a> and <a class="reference internal" href="../library/importlib.html#importlib.import_module" title="importlib.import_module"><code class="xref py py-func docutils literal notranslate"><span class="pre">importlib.import_module()</span></code></a>
+are eager.</p>
+<p>Module code executes when resolution loads the module.
+Side effects, such as plugin registration, occur at that time.
+If a program needs these side effects before the first use of an imported
+name, use an eager import.
+In the default <code class="docutils literal notranslate"><span class="pre">&quot;normal&quot;</span></code> mode, omit <a class="reference internal" href="#lazy"><code class="xref std std-keyword docutils literal notranslate"><span class="pre">lazy</span></code></a> and exclude the module
+from <a class="reference internal" href="datamodel.html#module.__lazy_modules__" title="module.__lazy_modules__"><code class="xref py py-attr docutils literal notranslate"><span class="pre">__lazy_modules__</span></code></a>.</p>
+<p>An import failure leaves the proxy available for a later attempt.
+If resolution recursively accesses the same unresolved proxy, Python raises
+<a class="reference internal" href="../builtins/exceptions.html#ImportCycleError" title="ImportCycleError"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ImportCycleError</span></code></a>.</p>
+</section>
+<section id="runtime-controls">
+<h4><span class="section-number">7.11.1.2. </span>Runtime controls<a class="headerlink" href="#runtime-controls" title="連結到這個標頭">¶</a></h4>
+<p>The default <code class="docutils literal notranslate"><span class="pre">&quot;normal&quot;</span></code> mode respects explicit <a class="reference internal" href="#lazy"><code class="xref std std-keyword docutils literal notranslate"><span class="pre">lazy</span></code></a> statements
+and <a class="reference internal" href="datamodel.html#module.__lazy_modules__" title="module.__lazy_modules__"><code class="xref py py-attr docutils literal notranslate"><span class="pre">__lazy_modules__</span></code></a>.
+The <code class="docutils literal notranslate"><span class="pre">&quot;all&quot;</span></code> mode also makes other eligible module-scope imports lazy.
+Imports inside functions, class bodies, and
+<a class="reference internal" href="compound_stmts.html#try"><code class="xref std std-keyword docutils literal notranslate"><span class="pre">try</span></code></a>/<a class="reference internal" href="compound_stmts.html#except"><code class="xref std std-keyword docutils literal notranslate"><span class="pre">except</span></code></a>/<a class="reference internal" href="compound_stmts.html#finally"><code class="xref std std-keyword docutils literal notranslate"><span class="pre">finally</span></code></a> blocks remain eager.
+Star imports also remain eager.</p>
+<p>Set the mode with <a class="reference internal" href="../using/cmdline.html#cmdoption-X"><code class="xref std std-option docutils literal notranslate"><span class="pre">-X</span> <span class="pre">lazy_imports</span></code></a>,
+<span class="target" id="index-42"></span><a class="reference internal" href="../using/cmdline.html#envvar-PYTHON_LAZY_IMPORTS"><code class="xref std std-envvar docutils literal notranslate"><span class="pre">PYTHON_LAZY_IMPORTS</span></code></a>, or <a class="reference internal" href="../library/sys.html#sys.set_lazy_imports" title="sys.set_lazy_imports"><code class="xref py py-func docutils literal notranslate"><span class="pre">sys.set_lazy_imports()</span></code></a>.
+<a class="reference internal" href="../library/sys.html#sys.get_lazy_imports" title="sys.get_lazy_imports"><code class="xref py py-func docutils literal notranslate"><span class="pre">sys.get_lazy_imports()</span></code></a> returns the current mode.
+A mode change applies to subsequent import statements.
+It does not resolve proxies from earlier statements.</p>
+<p><a class="reference internal" href="../library/sys.html#sys.set_lazy_imports_filter" title="sys.set_lazy_imports_filter"><code class="xref py py-func docutils literal notranslate"><span class="pre">sys.set_lazy_imports_filter()</span></code></a> supplies a filter that can force any
+potentially lazy import to be eager. This also applies to explicit
+<a class="reference internal" href="#lazy"><code class="xref std std-keyword docutils literal notranslate"><span class="pre">lazy</span></code></a> statements. The filter runs when the import statement executes.
+A filter exception therefore occurs at the import statement.
+The filter cannot make an otherwise eager import lazy.</p>
+<p>See also <a class="reference internal" href="../library/sys.html#sys.lazy_modules" title="sys.lazy_modules"><code class="xref py py-data docutils literal notranslate"><span class="pre">sys.lazy_modules</span></code></a>.</p>
+</section>
 <section id="compatibility-via-lazy-modules">
-<span id="lazy-modules-compat"></span><h4><span class="section-number">7.11.1.1. </span>Compatibility via <code class="docutils literal notranslate"><span class="pre">__lazy_modules__</span></code><a class="headerlink" href="#compatibility-via-lazy-modules" title="連結到這個標頭">¶</a></h4>
-<p id="index-42">As an alternative to using the <a class="reference internal" href="#lazy"><code class="xref std std-keyword docutils literal notranslate"><span class="pre">lazy</span></code></a> keyword, a module can opt
+<span id="lazy-modules-compat"></span><h4><span class="section-number">7.11.1.3. </span>Compatibility via <code class="docutils literal notranslate"><span class="pre">__lazy_modules__</span></code><a class="headerlink" href="#compatibility-via-lazy-modules" title="連結到這個標頭">¶</a></h4>
+<p id="index-43">As an alternative to using the <a class="reference internal" href="#lazy"><code class="xref std std-keyword docutils literal notranslate"><span class="pre">lazy</span></code></a> keyword, a module can opt
 into lazy loading for specific imports by defining a module-level
 <a class="reference internal" href="datamodel.html#module.__lazy_modules__" title="module.__lazy_modules__"><code class="xref py py-attr docutils literal notranslate"><span class="pre">__lazy_modules__</span></code></a> variable.  When present, it must be a
 container of fully qualified module name strings.  Any regular (non-<code class="docutils literal notranslate"><span class="pre">lazy</span></code>)
@@ -664,7 +719,7 @@ regardless of <code class="xref py py-attr docutils literal notranslate"><span c
 </section>
 <section id="future-statements">
 <span id="future"></span><h3><span class="section-number">7.11.2. </span>Future 陳述式<a class="headerlink" href="#future-statements" title="連結到這個標頭">¶</a></h3>
-<p id="index-43"><em class="dfn">future 陳述式 (future statement)</em>是給編譯器的指令，表示特定模組應該使用將在 Python 的指定未來版本（該功能成為標準的版本）中可用的語法或語義來編譯。</p>
+<p id="index-44"><em class="dfn">future 陳述式 (future statement)</em>是給編譯器的指令，表示特定模組應該使用將在 Python 的指定未來版本（該功能成為標準的版本）中可用的語法或語義來編譯。</p>
 <p>future 陳述式旨在簡化向 Python 未來版本的遷移，這些版本引入了語言的不相容變更。它允許在該功能成為標準的版本發佈之前，以每個模組為基礎使用新功能。</p>
 <pre class="highlight">
 <strong id="grammar-token-python-grammar-future_stmt">future_stmt</strong>: <span class="sx">&quot;from&quot;</span> <span class="sx">&quot;__future__&quot;</span> <span class="sx">&quot;import&quot;</span> <a class="reference internal" href="#grammar-token-python-grammar-feature"><code class="xref docutils literal notranslate"><span class="pre">feature</span></code></a> [<span class="sx">&quot;as&quot;</span> <a class="reference internal" href="lexical_analysis.html#grammar-token-python-grammar-identifier"><code class="xref docutils literal notranslate"><span class="pre">identifier</span></code></a>]
@@ -680,7 +735,7 @@ regardless of <code class="xref py py-attr docutils literal notranslate"><span c
 <li><p>空白行，以及</p></li>
 <li><p>其他 future 陳述式。</p></li>
 </ul>
-<p>唯一需要使用 future 陳述式的功能是 <code class="docutils literal notranslate"><span class="pre">annotations</span></code>（請參閱 <span class="target" id="index-62"></span><a class="pep reference external" href="https://peps.python.org/pep-0563/"><strong>PEP 563</strong></a>）。</p>
+<p>唯一需要使用 future 陳述式的功能是 <code class="docutils literal notranslate"><span class="pre">annotations</span></code>（請參閱 <span class="target" id="index-63"></span><a class="pep reference external" href="https://peps.python.org/pep-0563/"><strong>PEP 563</strong></a>）。</p>
 <p>所有透過 future 陳述式啟用的歷史功能仍被 Python 3 識別。這些功能包括 <code class="docutils literal notranslate"><span class="pre">absolute_import</span></code>、<code class="docutils literal notranslate"><span class="pre">division</span></code>、<code class="docutils literal notranslate"><span class="pre">generators</span></code>、<code class="docutils literal notranslate"><span class="pre">generator_stop</span></code>、<code class="docutils literal notranslate"><span class="pre">unicode_literals</span></code>、<code class="docutils literal notranslate"><span class="pre">print_function</span></code>、<code class="docutils literal notranslate"><span class="pre">nested_scopes</span></code> 和 <code class="docutils literal notranslate"><span class="pre">with_statement</span></code>。它們都是多餘的，因為它們總是被啟用的，只是為了向後相容性而保留。</p>
 <p>future 陳述式在編譯時被識別並特別處理：對核心構造語義的變更通常透過產生不同的程式碼來實作。甚至可能出現新功能引入不相容語法（例如新的保留字）的情況，在這種情況下，編譯器可能需要以不同的方式剖析模組。這些決定無法延遲到 runtime 才做出。</p>
 <p>對於任何給定的版本，編譯器知道哪些功能名稱已被定義，如果 future 陳述式包含它不認識的功能，則會引發編譯時錯誤。</p>
@@ -696,7 +751,7 @@ regardless of <code class="xref py py-attr docutils literal notranslate"><span c
 <div class="admonition seealso">
 <p class="admonition-title">也參考</p>
 <dl class="simple">
-<dt><span class="target" id="index-63"></span><a class="pep reference external" href="https://peps.python.org/pep-0236/"><strong>PEP 236</strong></a> - 回到 __future__</dt><dd><p>__future__ 機制的原始提案。</p>
+<dt><span class="target" id="index-64"></span><a class="pep reference external" href="https://peps.python.org/pep-0236/"><strong>PEP 236</strong></a> - 回到 __future__</dt><dd><p>__future__ 機制的原始提案。</p>
 </dd>
 </dl>
 </div>
@@ -704,17 +759,17 @@ regardless of <code class="xref py py-attr docutils literal notranslate"><span c
 </section>
 <section id="the-global-statement">
 <span id="global"></span><h2><span class="section-number">7.12. </span><code class="xref std std-keyword docutils literal notranslate"><span class="pre">global</span></code> 陳述式<a class="headerlink" href="#the-global-statement" title="連結到這個標頭">¶</a></h2>
-<pre class="highlight" id="index-46">
+<pre class="highlight" id="index-47">
 <strong id="grammar-token-python-grammar-global_stmt">global_stmt</strong>: <span class="sx">&quot;global&quot;</span> <a class="reference internal" href="lexical_analysis.html#grammar-token-python-grammar-identifier"><code class="xref docutils literal notranslate"><span class="pre">identifier</span></code></a> (<span class="sx">&quot;,&quot;</span> <a class="reference internal" href="lexical_analysis.html#grammar-token-python-grammar-identifier"><code class="xref docutils literal notranslate"><span class="pre">identifier</span></code></a>)*
 </pre>
 <p><a class="reference internal" href="#global"><code class="xref std std-keyword docutils literal notranslate"><span class="pre">global</span></code></a> 陳述式會使列出的識別字被解釋為全域變數。如果沒有 <code class="xref std std-keyword docutils literal notranslate"><span class="pre">global</span></code>，就不可能對全域變數進行賦值，儘管自由變數可以在未被宣告為 global 的情況下參照全域變數。</p>
 <p><code class="xref std std-keyword docutils literal notranslate"><span class="pre">global</span></code> 陳述式適用於整個當前作用域（模組、函式主體或類別定義）。如果在該作用域中，變數在其 global 宣告之前被使用或賦值，則會引發 <a class="reference internal" href="../builtins/exceptions.html#SyntaxError" title="SyntaxError"><code class="xref py py-exc docutils literal notranslate"><span class="pre">SyntaxError</span></code></a>。</p>
 <p>在模組層級，所有變數都是全域的，因此 <code class="xref std std-keyword docutils literal notranslate"><span class="pre">global</span></code> 陳述式沒有效果。然而，變數仍然不能在其 <code class="xref std std-keyword docutils literal notranslate"><span class="pre">global</span></code> 宣告之前被使用或賦值。這個要求在互動式提示符（<a class="reference internal" href="../glossary.html#term-REPL"><span class="xref std std-term">REPL</span></a>）中被放寬。</p>
-<p id="index-47"><strong>程式設計師注意事項：</strong><a class="reference internal" href="#global"><code class="xref std std-keyword docutils literal notranslate"><span class="pre">global</span></code></a> 是給剖析器的指令。它只適用於與 <code class="xref std std-keyword docutils literal notranslate"><span class="pre">global</span></code> 陳述式同時被剖析的程式碼。特別是，包含在提供給內建 <a class="reference internal" href="../builtins/functions.html#exec" title="exec"><code class="xref py py-func docutils literal notranslate"><span class="pre">exec()</span></code></a> 函式的字串或程式碼物件中的 <code class="xref std std-keyword docutils literal notranslate"><span class="pre">global</span></code> 陳述式不會影響<em>包含</em>該函式呼叫的程式碼區塊，而且這種字串中包含的程式碼不受包含函式呼叫的程式碼中的 <code class="xref std std-keyword docutils literal notranslate"><span class="pre">global</span></code> 陳述式影響。同樣的規則也適用於 <a class="reference internal" href="../builtins/functions.html#eval" title="eval"><code class="xref py py-func docutils literal notranslate"><span class="pre">eval()</span></code></a> 和 <a class="reference internal" href="../builtins/functions.html#compile" title="compile"><code class="xref py py-func docutils literal notranslate"><span class="pre">compile()</span></code></a> 函式。</p>
+<p id="index-48"><strong>程式設計師注意事項：</strong><a class="reference internal" href="#global"><code class="xref std std-keyword docutils literal notranslate"><span class="pre">global</span></code></a> 是給剖析器的指令。它只適用於與 <code class="xref std std-keyword docutils literal notranslate"><span class="pre">global</span></code> 陳述式同時被剖析的程式碼。特別是，包含在提供給內建 <a class="reference internal" href="../builtins/functions.html#exec" title="exec"><code class="xref py py-func docutils literal notranslate"><span class="pre">exec()</span></code></a> 函式的字串或程式碼物件中的 <code class="xref std std-keyword docutils literal notranslate"><span class="pre">global</span></code> 陳述式不會影響<em>包含</em>該函式呼叫的程式碼區塊，而且這種字串中包含的程式碼不受包含函式呼叫的程式碼中的 <code class="xref std std-keyword docutils literal notranslate"><span class="pre">global</span></code> 陳述式影響。同樣的規則也適用於 <a class="reference internal" href="../builtins/functions.html#eval" title="eval"><code class="xref py py-func docutils literal notranslate"><span class="pre">eval()</span></code></a> 和 <a class="reference internal" href="../builtins/functions.html#compile" title="compile"><code class="xref py py-func docutils literal notranslate"><span class="pre">compile()</span></code></a> 函式。</p>
 </section>
 <section id="the-nonlocal-statement">
 <span id="nonlocal"></span><h2><span class="section-number">7.13. </span><code class="xref std std-keyword docutils literal notranslate"><span class="pre">nonlocal</span></code> 陳述式<a class="headerlink" href="#the-nonlocal-statement" title="連結到這個標頭">¶</a></h2>
-<pre class="highlight" id="index-48">
+<pre class="highlight" id="index-49">
 <strong id="grammar-token-python-grammar-nonlocal_stmt">nonlocal_stmt</strong>: <span class="sx">&quot;nonlocal&quot;</span> <a class="reference internal" href="lexical_analysis.html#grammar-token-python-grammar-identifier"><code class="xref docutils literal notranslate"><span class="pre">identifier</span></code></a> (<span class="sx">&quot;,&quot;</span> <a class="reference internal" href="lexical_analysis.html#grammar-token-python-grammar-identifier"><code class="xref docutils literal notranslate"><span class="pre">identifier</span></code></a>)*
 </pre>
 <p>當函式或類別的定義巢狀（封閉）在其他函式的定義內時，它的非區域作用域就是外層函式的區域作用域。<a class="reference internal" href="#nonlocal"><code class="xref std std-keyword docutils literal notranslate"><span class="pre">nonlocal</span></code></a> 陳述式會使列出的識別字參照先前在非區域作用域中繫結的名稱。它允許被封裝的程式碼重新繫結這些非區域識別字。如果一個名稱在多個非區域作用域中被繫結，則使用最近的繫結。如果一個名稱在任何非區域作用域中都沒有被繫結，或者沒有非區域作用域，則會引發 <a class="reference internal" href="../builtins/exceptions.html#SyntaxError" title="SyntaxError"><code class="xref py py-exc docutils literal notranslate"><span class="pre">SyntaxError</span></code></a>。</p>
@@ -722,7 +777,7 @@ regardless of <code class="xref py py-attr docutils literal notranslate"><span c
 <div class="admonition seealso">
 <p class="admonition-title">也參考</p>
 <dl class="simple">
-<dt><span class="target" id="index-64"></span><a class="pep reference external" href="https://peps.python.org/pep-3104/"><strong>PEP 3104</strong></a> - 存取外層作用域中的名稱</dt><dd><p><a class="reference internal" href="#nonlocal"><code class="xref std std-keyword docutils literal notranslate"><span class="pre">nonlocal</span></code></a> 陳述式的規格說明。</p>
+<dt><span class="target" id="index-65"></span><a class="pep reference external" href="https://peps.python.org/pep-3104/"><strong>PEP 3104</strong></a> - 存取外層作用域中的名稱</dt><dd><p><a class="reference internal" href="#nonlocal"><code class="xref std std-keyword docutils literal notranslate"><span class="pre">nonlocal</span></code></a> 陳述式的規格說明。</p>
 </dd>
 </dl>
 </div>
@@ -730,7 +785,7 @@ regardless of <code class="xref py py-attr docutils literal notranslate"><span c
 </section>
 <section id="the-type-statement">
 <span id="type"></span><h2><span class="section-number">7.14. </span><code class="xref std std-keyword docutils literal notranslate"><span class="pre">type</span></code> 陳述式<a class="headerlink" href="#the-type-statement" title="連結到這個標頭">¶</a></h2>
-<pre class="highlight" id="index-50">
+<pre class="highlight" id="index-51">
 <strong id="grammar-token-python-grammar-type_stmt">type_stmt</strong>: <span class="sx">'type'</span> <a class="reference internal" href="lexical_analysis.html#grammar-token-python-grammar-identifier"><code class="xref docutils literal notranslate"><span class="pre">identifier</span></code></a> [<a class="reference internal" href="compound_stmts.html#grammar-token-python-grammar-type_params"><code class="xref docutils literal notranslate"><span class="pre">type_params</span></code></a>] <span class="sx">&quot;=&quot;</span> <a class="reference internal" href="expressions.html#grammar-token-python-grammar-expression"><code class="xref docutils literal notranslate"><span class="pre">expression</span></code></a>
 </pre>
 <p><code class="xref std std-keyword docutils literal notranslate"><span class="pre">type</span></code> 陳述式宣告一個型別別名，它是 <a class="reference internal" href="../library/typing.html#typing.TypeAliasType" title="typing.TypeAliasType"><code class="xref py py-class docutils literal notranslate"><span class="pre">typing.TypeAliasType</span></code></a> 的實例。</p>
@@ -754,7 +809,7 @@ regardless of <code class="xref py py-attr docutils literal notranslate"><span c
 <div class="admonition seealso">
 <p class="admonition-title">也參考</p>
 <dl class="simple">
-<dt><span class="target" id="index-65"></span><a class="pep reference external" href="https://peps.python.org/pep-0695/"><strong>PEP 695</strong></a> - 型別參數語法</dt><dd><p>引入了 <code class="xref std std-keyword docutils literal notranslate"><span class="pre">type</span></code> 陳述式以及泛型類別和函式的語法。</p>
+<dt><span class="target" id="index-66"></span><a class="pep reference external" href="https://peps.python.org/pep-0695/"><strong>PEP 695</strong></a> - 型別參數語法</dt><dd><p>引入了 <code class="xref std std-keyword docutils literal notranslate"><span class="pre">type</span></code> 陳述式以及泛型類別和函式的語法。</p>
 </dd>
 </dl>
 </div>
@@ -788,7 +843,9 @@ regardless of <code class="xref py py-attr docutils literal notranslate"><span c
 <li><a class="reference internal" href="#the-continue-statement">7.10. <code class="xref std std-keyword docutils literal notranslate"><span class="pre">continue</span></code> 陳述式</a></li>
 <li><a class="reference internal" href="#the-import-statement">7.11. <code class="xref std std-keyword docutils literal notranslate"><span class="pre">import</span></code> 陳述式</a><ul>
 <li><a class="reference internal" href="#lazy">7.11.1. Lazy imports</a><ul>
-<li><a class="reference internal" href="#compatibility-via-lazy-modules">7.11.1.1. Compatibility via <code class="docutils literal notranslate"><span class="pre">__lazy_modules__</span></code></a></li>
+<li><a class="reference internal" href="#resolution-and-side-effects">7.11.1.1. Resolution and side effects</a></li>
+<li><a class="reference internal" href="#runtime-controls">7.11.1.2. Runtime controls</a></li>
+<li><a class="reference internal" href="#compatibility-via-lazy-modules">7.11.1.3. Compatibility via <code class="docutils literal notranslate"><span class="pre">__lazy_modules__</span></code></a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#future-statements">7.11.2. Future 陳述式</a></li>
@@ -923,7 +980,7 @@ regardless of <code class="xref py py-attr docutils literal notranslate"><span c
 <a href="https://www.python.org/psf/donations/">敬請捐贈。</a>
 <br>
     <br>
-      最後更新於 11月 16, 2026 (18:10 UTC)。
+      最後更新於 12月 01, 2026 (07:41 UTC)。
     
       <a href="/bugs.html">發現 bug</a>？
     
