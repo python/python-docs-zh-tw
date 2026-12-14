@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+
+<html lang="zh-TW" data-content_root="../">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>How asyncio works &#8212; Python 3.15.3 說明文件</title><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
+    <link rel="stylesheet" type="text/css" href="../_static/classic.css?v=234b1a7c" />
+    <link rel="stylesheet" type="text/css" href="../_static/pydoctheme.css?v=48df1187" />
+    <link id="pygments_dark_css" media="(prefers-color-scheme: dark)" rel="stylesheet" type="text/css" href="../_static/pygments_dark.css?v=0fc419ee" />
+    
+    <script src="../_static/documentation_options.js?v=81b164af"></script>
+    <script src="../_static/doctools.js?v=9bcbadda"></script>
+    <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../_static/translations.js?v=cbf116e0"></script>
+    
+    <script src="../_static/sidebar.js"></script>
+    
+    <link rel="search" type="application/opensearchdescription+xml"
+          title="在 Python 3.15.3 說明文件 中搜尋"
+          href="../_static/opensearch.xml"/>
+    <link rel="author" title="關於這些文件" href="../about.html" />
+    <link rel="index" title="索引" href="../genindex.html" />
+    <link rel="search" title="搜尋" href="../search.html" />
+    <link rel="copyright" title="版權所有" href="../copyright.html" />
+    <link rel="next" title="Porting extension modules to Python 3" href="cporting.html" />
+    <link rel="prev" title="Topic guides" href="index.html" />
+    
+      
+      <link rel="canonical" href="https://docs.python.org/3/howto/asyncio.html">
+      
+    
+
+    
+    <style>
+      @media only screen {
+        table.full-width-table {
+            width: 100%;
+        }
+      }
+    </style>
+<link rel="stylesheet" href="../_static/pydoctheme_dark.css" media="(prefers-color-scheme: dark)" id="pydoctheme_dark_css">
+    <link rel="shortcut icon" type="image/png" href="../_static/py.svg">
+            <script type="text/javascript" src="../_static/copybutton.js"></script>
+            <script type="text/javascript" src="../_static/menu.js"></script>
+            <script type="text/javascript" src="../_static/search-focus.js"></script>
+            <script type="text/javascript" src="../_static/themetoggle.js"></script> 
+            <script type="text/javascript" src="../_static/rtd_switcher.js"></script>
+            <meta name="readthedocs-addons-api-version" content="1">
+
+  </head>
+<body>
+<div class="mobile-nav">
+    <input type="checkbox" id="menuToggler" class="toggler__input" aria-controls="navigation"
+           aria-pressed="false" aria-expanded="false" role="button" aria-label="選單">
+    <nav class="nav-content" role="navigation">
+        <label for="menuToggler" class="toggler__label">
+            <span></span>
+        </label>
+        <span class="nav-items-wrapper">
+            <a href="https://www.python.org/" class="nav-logo">
+                <img src="../_static/py.svg" alt="Python logo">
+            </a>
+            <span class="version_switcher_placeholder"></span>
+            <form role="search" class="search" action="../search.html" method="get">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" class="search-icon">
+                    <path fill-rule="nonzero" fill="currentColor" d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 001.48-5.34c-.47-2.78-2.79-5-5.59-5.34a6.505 6.505 0 00-7.27 7.27c.34 2.8 2.56 5.12 5.34 5.59a6.5 6.5 0 005.34-1.48l.27.28v.79l4.25 4.25c.41.41 1.08.41 1.49 0 .41-.41.41-1.08 0-1.49L15.5 14zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"></path>
+                </svg>
+                <input placeholder="快速搜索" aria-label="快速搜索" type="search" name="q">
+                <input type="submit" value="前往">
+            </form>
+        </span>
+    </nav>
+    <div class="menu-wrapper">
+        <nav class="menu" role="navigation" aria-label="main navigation">
+            <div class="language_switcher_placeholder"></div>
+            
+<label class="theme-selector-label">
+    主題
+    <select class="theme-selector" oninput="activateTheme(this.value)">
+        <option value="auto" selected>自動</option>
+        <option value="light">淺色模式</option>
+        <option value="dark">深色模式</option>
+    </select>
+</label>
+  <div>
+    <h3><a href="../contents.html">目錄</a></h3>
+    <ul>
+<li><a class="reference internal" href="#">How <code class="xref py py-mod docutils literal notranslate"><span class="pre">asyncio</span></code> works</a><ul>
+<li><a class="reference internal" href="#the-event-loop">The event loop</a></li>
+<li><a class="reference internal" href="#coroutines">Coroutines</a></li>
+<li><a class="reference internal" href="#futures">Futures</a></li>
+<li><a class="reference internal" href="#tasks">Tasks</a></li>
+<li><a class="reference internal" href="#awaiting-on-coroutines-and-tasks">Awaiting on coroutines and tasks</a></li>
+<li><a class="reference internal" href="#cancellation">Cancellation</a></li>
+<li><a class="reference internal" href="#implementing-asyncio-sleep">Implementing <code class="docutils literal notranslate"><span class="pre">asyncio.sleep</span></code></a></li>
+<li><a class="reference internal" href="#waiting-for-i-o">Waiting for I/O</a></li>
+<li><a class="reference internal" href="#blocking-the-event-loop">Blocking the event loop</a></li>
+<li><a class="reference internal" href="#event-loops-and-threads">Event loops and threads</a></li>
+<li><a class="reference internal" href="#summary">Summary</a></li>
+</ul>
+</li>
+</ul>
+
+  </div>
+  <div>
+    <h4>上個主題</h4>
+    <p class="topless"><a href="index.html"
+                          title="上一章">Topic guides</a></p>
+  </div>
+  <div>
+    <h4>下個主題</h4>
+    <p class="topless"><a href="cporting.html"
+                          title="下一章">Porting extension modules to Python 3</a></p>
+  </div>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const title = document.querySelector('meta[property="og:title"]').content;
+        const elements = document.querySelectorAll('.improvepage');
+        const pageurl = window.location.href.split('?')[0];
+        elements.forEach(element => {
+            const url = new URL(element.href.split('?')[0].replace("-nojs", ""));
+            url.searchParams.set('pagetitle', title);
+            url.searchParams.set('pageurl', pageurl);
+            url.searchParams.set('pagesource', "howto/asyncio.rst");
+            element.href = url.toString();
+        });
+    });
+  </script>
+  <div role="note" aria-label="source link">
+    <h3>此頁面</h3>
+    <ul class="this-page-menu">
+      <li><a href="../bugs.html">回報錯誤</a></li>
+      <li><a class="improvepage" href="../improve-page-nojs.html">改進此頁面</a></li>
+      <li>
+        <a href="https://github.com/python/cpython/blob/3.15/Doc/howto/asyncio.rst?plain=1"
+            rel="nofollow">顯示原始碼
+        </a>
+      </li>
+      
+      <li>
+        <a href="https://github.com/python/python-docs-zh-tw/blob/3.15/howto/asyncio.po?plain=1"
+           rel="nofollow">顯示翻譯原始碼</a>
+      </li>
+      
+    </ul>
+  </div>
+        </nav>
+    </div>
+</div>
+
+  
+    <div class="related" role="navigation" aria-label="Related">
+      <h3>導航</h3>
+      <ul>
+        <li class="right" style="margin-right: 10px">
+          <a href="../genindex.html" title="總索引"
+             accesskey="I">索引</a></li>
+        <li class="right" >
+          <a href="../py-modindex.html" title="Python 模組索引"
+             >模組</a> |</li>
+        <li class="right" >
+          <a href="cporting.html" title="Porting extension modules to Python 3"
+             accesskey="N">下一頁</a> |</li>
+        <li class="right" >
+          <a href="index.html" title="Topic guides"
+             accesskey="P">上一頁</a> |</li>
+
+          <li class="root-icon"><img src="../_static/py.svg" alt="Python logo" style="vertical-align: middle; margin-top: -1px"></li>
+          <li><a href="https://www.python.org/">Python</a> &#187;</li>
+          <li class="switchers">
+            <div class="language_switcher_placeholder"></div>
+            <div class="version_switcher_placeholder"></div>
+          </li>
+          <li>
+              
+          </li>
+    <li id="cpython-language-and-version">
+      <a href="../index.html">3.15.3 documentation</a> &#187;
+    </li>
+
+          <li class="nav-item nav-item-1"><a href="index.html" accesskey="U">Topic guides</a> &#187;</li>
+        <li class="nav-item nav-item-this"><a href="">How <code class="xref py py-mod docutils literal notranslate"><span class="pre">asyncio</span></code> works</a></li>
+                <li class="right">
+                    
+
+    <div class="inline-search" role="search">
+        <form class="inline-search" action="../search.html" method="get">
+          <input placeholder="快速搜索" aria-label="快速搜索" type="search" name="q" id="search-box">
+          <input type="submit" value="前往">
+        </form>
+    </div>
+                     |
+                </li>
+            <li class="right">
+<label class="theme-selector-label">
+    主題
+    <select class="theme-selector" oninput="activateTheme(this.value)">
+        <option value="auto" selected>自動</option>
+        <option value="light">淺色模式</option>
+        <option value="dark">深色模式</option>
+    </select>
+</label> |</li>
+            
+      </ul>
+    </div>    
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          <div class="body" role="main">
+            
+  <section id="how-asyncio-works">
+<span id="asyncio-howto"></span><h1>How <code class="xref py py-mod docutils literal notranslate"><span class="pre">asyncio</span></code> works<a class="headerlink" href="#how-asyncio-works" title="連結到這個標頭">¶</a></h1>
+<p>The <a class="reference internal" href="../library/asyncio.html#module-asyncio" title="asyncio: Asynchronous I/O."><code class="xref py py-mod docutils literal notranslate"><span class="pre">asyncio</span></code></a> module facilitates writing high-performance concurrent
+code. By leveraging the <a class="reference internal" href="../reference/compound_stmts.html#async"><code class="xref std std-keyword docutils literal notranslate"><span class="pre">async</span></code></a>/<a class="reference internal" href="../reference/expressions.html#await"><code class="xref std std-keyword docutils literal notranslate"><span class="pre">await</span></code></a> syntax, it
+provides a high-level API for creating and managing event loops,
+coroutines and tasks, and for performing asynchronous I/O operations. It
+is used as a foundation for Python asynchronous frameworks that provide
+high-performance network and web servers, database connection libraries,
+distributed task queues, etc.</p>
+<p>In this guide, we will explore how asyncio works internally: how the
+event loop schedules tasks, how coroutines, futures and tasks relate to
+each other, and what happens when a coroutine awaits on something. It is
+not an introduction to writing asyncio programs, for that see
+<a class="reference internal" href="../library/asyncio-task.html#coroutine"><span class="std std-ref">協程</span></a> and the rest of the <a class="reference internal" href="../library/asyncio.html#module-asyncio" title="asyncio: Asynchronous I/O."><code class="xref py py-mod docutils literal notranslate"><span class="pre">asyncio</span></code></a> documentation.</p>
+<div class="admonition seealso">
+<p class="admonition-title">也參考</p>
+<p><a class="reference external" href="https://labs.quansight.org/blog/scaling-asyncio-on-free-threaded-python">Scaling asyncio on Free-Threaded Python</a>,
+a blog post by Kumar Aditya which explains the state asyncio keeps
+for each thread running an event loop and the changes that allow
+asyncio to scale across multiple threads.</p>
+<p><a class="reference external" href="https://aosabook.org/en/500L/a-web-crawler-with-asyncio-coroutines.html">500 Lines or Less: A Web Crawler With asyncio Coroutines</a>
+by A. Jesse Jiryu Davis and Guido van Rossum, which builds an event
+loop and coroutines from scratch.</p>
+</div>
+<section id="the-event-loop">
+<h2>The event loop<a class="headerlink" href="#the-event-loop" title="連結到這個標頭">¶</a></h2>
+<p>asyncio uses an event loop as a scheduler to enable highly efficient
+I/O-bound concurrency by switching between tasks during non-blocking I/O
+operations. All the tasks of an event loop run in a single thread. When
+the running task has to wait for something, such as a response from the
+network, the event loop switches to another task which is ready to run.</p>
+<p>The following program simulates downloading three pages. Each download
+spends most of its time waiting, which is simulated here using
+<a class="reference internal" href="../library/asyncio-task.html#asyncio.sleep" title="asyncio.sleep"><code class="xref py py-func docutils literal notranslate"><span class="pre">asyncio.sleep()</span></code></a>:</p>
+<div class="highlight-python3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">time</span>
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">fetch</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">delay</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Simulate downloading a page which takes *delay* seconds."""</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">: request sent"</span><span class="p">)</span>
+    <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="n">delay</span><span class="p">)</span>  <span class="c1"># Stand-in for waiting on the network.</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">: response received"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"&lt;page </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">&gt;"</span>
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">():</span>
+    <span class="n">start</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span>
+    <span class="n">pages</span> <span class="o">=</span> <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">gather</span><span class="p">(</span>
+        <span class="n">fetch</span><span class="p">(</span><span class="s2">"a"</span><span class="p">,</span> <span class="mi">2</span><span class="p">),</span>
+        <span class="n">fetch</span><span class="p">(</span><span class="s2">"b"</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span>
+        <span class="n">fetch</span><span class="p">(</span><span class="s2">"c"</span><span class="p">,</span> <span class="mi">3</span><span class="p">),</span>
+    <span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">pages</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"took </span><span class="si">{</span><span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">start</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> seconds"</span><span class="p">)</span>
+
+<span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">main</span><span class="p">())</span>
+</pre></div>
+</div>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>a: request sent
+b: request sent
+c: request sent
+b: response received
+a: response received
+c: response received
+['&lt;page a&gt;', '&lt;page b&gt;', '&lt;page c&gt;']
+took 3.0 seconds
+</pre></div>
+</div>
+<p>The three downloads took 3 seconds in total, which is the time taken by
+the slowest one, instead of the 6 seconds it would take to run them one
+after another. When <code class="docutils literal notranslate"><span class="pre">fetch(&quot;a&quot;,</span> <span class="pre">2)</span></code> reached its <code class="docutils literal notranslate"><span class="pre">await</span></code>, the event
+loop switched to <code class="docutils literal notranslate"><span class="pre">fetch(&quot;b&quot;,</span> <span class="pre">1)</span></code>, and when that reached its <code class="docutils literal notranslate"><span class="pre">await</span></code>,
+to <code class="docutils literal notranslate"><span class="pre">fetch(&quot;c&quot;,</span> <span class="pre">3)</span></code>. At this point all three requests were sent and all
+three downloads were waiting at the same time. <code class="docutils literal notranslate"><span class="pre">fetch(&quot;b&quot;,</span> <span class="pre">1)</span></code> has the
+shortest delay so it received its response first, after 1 second,
+followed by <code class="docutils literal notranslate"><span class="pre">fetch(&quot;a&quot;,</span> <span class="pre">2)</span></code> after 2 seconds and <code class="docutils literal notranslate"><span class="pre">fetch(&quot;c&quot;,</span> <span class="pre">3)</span></code>
+after 3 seconds. Once all three were done, <a class="reference internal" href="../library/asyncio-task.html#asyncio.gather" title="asyncio.gather"><code class="xref py py-func docutils literal notranslate"><span class="pre">asyncio.gather()</span></code></a>
+returned their results as a list, in the order in which they were passed
+and not the order in which they finished.</p>
+<p>It is important to understand that the event loop is a <em>cooperative</em>
+scheduler. The operating system can interrupt a thread at any point to
+run another one, however the event loop never interrupts a running task.
+A task runs until it suspends by awaiting on something, and only then
+the event loop gets to run the next task.</p>
+<p>For scheduling, the event loop primarily stores three pieces of state:</p>
+<ol class="arabic simple">
+<li><p><strong>Ready queue</strong>: The callbacks which are ready to be executed.</p></li>
+<li><p><strong>Timers</strong>: The callbacks which are scheduled to be executed at a
+later time, ordered by the time at which they are due.</p></li>
+<li><p><strong>I/O</strong>: The file descriptors, mostly sockets, which the event loop
+is monitoring, along with the callbacks to be executed when they
+become readable or writable.</p></li>
+</ol>
+<p>When the event loop is running, it repeats the following steps:</p>
+<ol class="arabic simple">
+<li><p>Compute the timeout for waiting on I/O. If there are callbacks in the
+ready queue then the timeout is zero. Otherwise, the timeout is the
+time remaining until the earliest timer is due.</p></li>
+<li><p>Wait for the monitored sockets to become ready, for at most the
+computed timeout. The event loop leverages platform-specific support
+for asynchronous I/O, such as <code class="docutils literal notranslate"><span class="pre">epoll</span></code> on Linux, <code class="docutils literal notranslate"><span class="pre">kqueue</span></code> on macOS,
+and <code class="docutils literal notranslate"><span class="pre">IOCP</span></code> on Windows, to perform this efficiently. This is the only
+place where the event loop blocks, so when there is nothing to do the
+thread sleeps here without using any CPU time.</p></li>
+<li><p>Add the callbacks of the sockets which are ready and of the timers
+which are due to the ready queue.</p></li>
+<li><p>Execute the callbacks in the ready queue one by one. Callbacks which
+get scheduled while this step is running are executed in the next
+iteration.</p></li>
+</ol>
+<p>Callbacks can be scheduled directly using <a class="reference internal" href="../library/asyncio-eventloop.html#asyncio.loop.call_soon" title="asyncio.loop.call_soon"><code class="xref py py-meth docutils literal notranslate"><span class="pre">loop.call_soon()</span></code></a> and
+<a class="reference internal" href="../library/asyncio-eventloop.html#asyncio.loop.call_later" title="asyncio.loop.call_later"><code class="xref py py-meth docutils literal notranslate"><span class="pre">loop.call_later()</span></code></a>:</p>
+<div class="highlight-python3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
+
+<span class="n">loop</span> <span class="o">=</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">new_event_loop</span><span class="p">()</span>
+<span class="n">loop</span><span class="o">.</span><span class="n">call_later</span><span class="p">(</span><span class="mf">0.2</span><span class="p">,</span> <span class="nb">print</span><span class="p">,</span> <span class="s2">"third (timer)"</span><span class="p">)</span>
+<span class="n">loop</span><span class="o">.</span><span class="n">call_soon</span><span class="p">(</span><span class="nb">print</span><span class="p">,</span> <span class="s2">"first"</span><span class="p">)</span>
+<span class="n">loop</span><span class="o">.</span><span class="n">call_soon</span><span class="p">(</span><span class="nb">print</span><span class="p">,</span> <span class="s2">"second"</span><span class="p">)</span>
+<span class="n">loop</span><span class="o">.</span><span class="n">call_later</span><span class="p">(</span><span class="mf">0.3</span><span class="p">,</span> <span class="n">loop</span><span class="o">.</span><span class="n">stop</span><span class="p">)</span>
+<span class="n">loop</span><span class="o">.</span><span class="n">run_forever</span><span class="p">()</span>
+<span class="n">loop</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+</pre></div>
+</div>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>first
+second
+third (timer)
+</pre></div>
+</div>
+<p>Note that the event loop only executes callbacks, which are regular
+functions, and it has no knowledge of coroutines.</p>
+<p>In practice, the event loop is rarely created manually as in the
+example above. Usually <a class="reference internal" href="../library/asyncio-runner.html#asyncio.run" title="asyncio.run"><code class="xref py py-func docutils literal notranslate"><span class="pre">asyncio.run()</span></code></a> is used, which creates a new
+event loop, runs the given coroutine until it completes and then closes
+the event loop.</p>
+</section>
+<section id="coroutines">
+<h2>Coroutines<a class="headerlink" href="#coroutines" title="連結到這個標頭">¶</a></h2>
+<p>Calling a function defined using <a class="reference internal" href="../reference/compound_stmts.html#async-def"><code class="xref std std-keyword docutils literal notranslate"><span class="pre">async</span> <span class="pre">def</span></code></a> does not execute
+its body. It returns a <a class="reference internal" href="../glossary.html#term-coroutine"><span class="xref std std-term">coroutine</span></a> object which holds the state of
+the function, and the body is not executed until the coroutine is
+started.</p>
+<p>Coroutines are usually run by asyncio, but they can also be run manually
+without an event loop. The <a class="reference internal" href="../reference/datamodel.html#coroutine.send" title="coroutine.send"><code class="xref py py-meth docutils literal notranslate"><span class="pre">send()</span></code></a> method of a coroutine
+runs it until it suspends:</p>
+<div class="highlight-python3 notranslate"><div class="highlight"><pre><span></span><span class="k">class</span><span class="w"> </span><span class="nc">Suspend</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__await__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="n">reply</span> <span class="o">=</span> <span class="k">yield</span> <span class="s2">"paused"</span>
+        <span class="k">return</span> <span class="n">reply</span>
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">inner</span><span class="p">():</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"inner: suspending"</span><span class="p">)</span>
+    <span class="n">reply</span> <span class="o">=</span> <span class="k">await</span> <span class="n">Suspend</span><span class="p">()</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"inner: resumed with </span><span class="si">{</span><span class="n">reply</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">reply</span> <span class="o">*</span> <span class="mi">2</span>
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">outer</span><span class="p">():</span>
+    <span class="n">value</span> <span class="o">=</span> <span class="k">await</span> <span class="n">inner</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">value</span> <span class="o">+</span> <span class="mi">1</span>
+</pre></div>
+</div>
+<div class="highlight-pycon notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">coro</span> <span class="o">=</span> <span class="n">outer</span><span class="p">()</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">coro</span>
+<span class="go">&lt;coroutine object outer at 0x1032e1310&gt;</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">coro</span><span class="o">.</span><span class="n">send</span><span class="p">(</span><span class="kc">None</span><span class="p">)</span>
+<span class="go">inner: suspending</span>
+<span class="go">'paused'</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">coro</span><span class="o">.</span><span class="n">send</span><span class="p">(</span><span class="mi">20</span><span class="p">)</span>
+<span class="go">inner: resumed with 20</span>
+<span class="gt">Traceback (most recent call last):</span>
+<span class="w">  </span><span class="c">...</span>
+<span class="gr">StopIteration</span>: <span class="n">41</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">await</span></code> can be used with any object which has an
+<a class="reference internal" href="../reference/datamodel.html#object.__await__" title="object.__await__"><code class="xref py py-meth docutils literal notranslate"><span class="pre">__await__()</span></code></a> method returning an iterator. In this example,
+<code class="docutils literal notranslate"><span class="pre">Suspend.__await__</span></code> is a generator and its <code class="docutils literal notranslate"><span class="pre">yield</span></code> is what suspends
+the coroutine. A coroutine cannot use <code class="docutils literal notranslate"><span class="pre">yield</span></code> directly to suspend
+itself as that would make it an <a class="reference internal" href="../glossary.html#term-asynchronous-generator"><span class="xref std std-term">asynchronous generator</span></a>, hence
+awaiting on such an object is the only way for a coroutine to suspend.</p>
+<p>When the <code class="docutils literal notranslate"><span class="pre">yield</span></code> in <code class="docutils literal notranslate"><span class="pre">Suspend.__await__</span></code> is executed, both <code class="docutils literal notranslate"><span class="pre">inner()</span></code>
+and <code class="docutils literal notranslate"><span class="pre">outer()</span></code> are suspended and the yielded value <code class="docutils literal notranslate"><span class="pre">&quot;paused&quot;</span></code> is
+returned by <code class="docutils literal notranslate"><span class="pre">coro.send(None)</span></code>. When the coroutine is resumed by calling
+<code class="docutils literal notranslate"><span class="pre">coro.send(20)</span></code>, the value is passed back to the <code class="docutils literal notranslate"><span class="pre">yield</span></code> and both
+coroutines continue from where they were suspended. Once the coroutine
+completes, <a class="reference internal" href="../builtins/exceptions.html#StopIteration" title="StopIteration"><code class="xref py py-exc docutils literal notranslate"><span class="pre">StopIteration</span></code></a> is raised with the return value of the
+coroutine.</p>
+<p>Note that <code class="docutils literal notranslate"><span class="pre">await</span> <span class="pre">inner()</span></code> did not suspend <code class="docutils literal notranslate"><span class="pre">outer()</span></code> by itself.
+Awaiting on a coroutine runs it immediately as part of the caller,
+similar to a regular function call. The coroutines are suspended only
+when the innermost awaited object yields.</p>
+<p>In asyncio, coroutines are run by <em>tasks</em> and the values they yield are
+<em>futures</em>.</p>
+</section>
+<section id="futures">
+<h2>Futures<a class="headerlink" href="#futures" title="連結到這個標頭">¶</a></h2>
+<p>A <a class="reference internal" href="../library/asyncio-future.html#asyncio.Future" title="asyncio.Future"><code class="xref py py-class docutils literal notranslate"><span class="pre">Future</span></code></a> represents a result which will be available later. A
+future starts in the <em>pending</em> state and maintains a list of callbacks.
+When <a class="reference internal" href="../library/asyncio-future.html#asyncio.Future.set_result" title="asyncio.Future.set_result"><code class="xref py py-meth docutils literal notranslate"><span class="pre">set_result()</span></code></a> or <a class="reference internal" href="../library/asyncio-future.html#asyncio.Future.set_exception" title="asyncio.Future.set_exception"><code class="xref py py-meth docutils literal notranslate"><span class="pre">set_exception()</span></code></a> is
+called, the future becomes <em>done</em> and its callbacks are scheduled on the
+event loop.</p>
+<div class="highlight-python3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">():</span>
+    <span class="n">loop</span> <span class="o">=</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">get_running_loop</span><span class="p">()</span>
+    <span class="n">future</span> <span class="o">=</span> <span class="n">loop</span><span class="o">.</span><span class="n">create_future</span><span class="p">()</span>
+    <span class="n">future</span><span class="o">.</span><span class="n">add_done_callback</span><span class="p">(</span><span class="k">lambda</span> <span class="n">f</span><span class="p">:</span> <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"callback: </span><span class="si">{</span><span class="n">f</span><span class="o">.</span><span class="n">result</span><span class="p">()</span><span class="si">}</span><span class="s2">"</span><span class="p">))</span>
+    <span class="n">loop</span><span class="o">.</span><span class="n">call_later</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">future</span><span class="o">.</span><span class="n">set_result</span><span class="p">,</span> <span class="s2">"done!"</span><span class="p">)</span>
+
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"waiting for the future"</span><span class="p">)</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="k">await</span> <span class="n">future</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"main: </span><span class="si">{</span><span class="n">result</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+<span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">main</span><span class="p">())</span>
+</pre></div>
+</div>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>waiting for the future
+callback: done!
+main: done!
+</pre></div>
+</div>
+<p>A future does not perform any work itself, it only stores the result of
+work which is done somewhere else. In this example the result is set by
+a timer. A callback can set the result of a future and a coroutine can
+await on the future to get that result.</p>
+<p>When a pending future is awaited, its <code class="docutils literal notranslate"><span class="pre">__await__</span></code> method yields the
+future itself, in the same way as <code class="docutils literal notranslate"><span class="pre">Suspend</span></code> yielded <code class="docutils literal notranslate"><span class="pre">&quot;paused&quot;</span></code> in the
+previous section. When the coroutine is resumed, it returns the result of
+the future or raises its exception. Whatever is running the coroutine
+gets the future and knows that the coroutine cannot continue until that
+future is done.</p>
+</section>
+<section id="tasks">
+<h2>Tasks<a class="headerlink" href="#tasks" title="連結到這個標頭">¶</a></h2>
+<p>A <a class="reference internal" href="../library/asyncio-task.html#asyncio.Task" title="asyncio.Task"><code class="xref py py-class docutils literal notranslate"><span class="pre">Task</span></code></a> wraps a coroutine and runs it on the event loop. The
+coroutine is run one step at a time, where a step runs the coroutine
+until it suspends.</p>
+<p>The following class is a minimal implementation of a task. It is only
+meant to explain how tasks work and it does not support exceptions,
+cancellation, context variables and many other things which
+<a class="reference internal" href="../library/asyncio-task.html#asyncio.Task" title="asyncio.Task"><code class="xref py py-class docutils literal notranslate"><span class="pre">asyncio.Task</span></code></a> does.</p>
+<div class="highlight-python3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">MiniTask</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">coro</span><span class="p">,</span> <span class="n">loop</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">coro</span> <span class="o">=</span> <span class="n">coro</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">loop</span> <span class="o">=</span> <span class="n">loop</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">finished</span> <span class="o">=</span> <span class="n">loop</span><span class="o">.</span><span class="n">create_future</span><span class="p">()</span>
+        <span class="n">loop</span><span class="o">.</span><span class="n">call_soon</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">step</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">step</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">_</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="c1"># Run the coroutine until it suspends.</span>
+            <span class="n">blocker</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">coro</span><span class="o">.</span><span class="n">send</span><span class="p">(</span><span class="kc">None</span><span class="p">)</span>
+        <span class="k">except</span> <span class="ne">StopIteration</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+            <span class="c1"># The coroutine has completed.</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">finished</span><span class="o">.</span><span class="n">set_result</span><span class="p">(</span><span class="n">exc</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">blocker</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="c1"># A bare yield, run the next step in the next iteration.</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">loop</span><span class="o">.</span><span class="n">call_soon</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">step</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="c1"># Waiting on a future, run the next step when it is done.</span>
+                <span class="n">blocker</span><span class="o">.</span><span class="n">add_done_callback</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">step</span><span class="p">)</span>
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">countdown</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">n</span><span class="p">):</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">):</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mf">0.5</span><span class="p">)</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> finished"</span>
+
+<span class="n">loop</span> <span class="o">=</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">new_event_loop</span><span class="p">()</span>
+<span class="n">x</span> <span class="o">=</span> <span class="n">MiniTask</span><span class="p">(</span><span class="n">countdown</span><span class="p">(</span><span class="s2">"x"</span><span class="p">,</span> <span class="mi">2</span><span class="p">),</span> <span class="n">loop</span><span class="p">)</span>
+<span class="n">y</span> <span class="o">=</span> <span class="n">MiniTask</span><span class="p">(</span><span class="n">countdown</span><span class="p">(</span><span class="s2">"y"</span><span class="p">,</span> <span class="mi">3</span><span class="p">),</span> <span class="n">loop</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">loop</span><span class="o">.</span><span class="n">run_until_complete</span><span class="p">(</span><span class="n">y</span><span class="o">.</span><span class="n">finished</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">x</span><span class="o">.</span><span class="n">finished</span><span class="o">.</span><span class="n">result</span><span class="p">())</span>
+<span class="n">loop</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+</pre></div>
+</div>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>x: 2
+y: 3
+x: 1
+y: 2
+y: 1
+y finished
+x finished
+</pre></div>
+</div>
+<p>Here is how <code class="docutils literal notranslate"><span class="pre">countdown(&quot;x&quot;,</span> <span class="pre">2)</span></code> gets executed:</p>
+<ol class="arabic simple">
+<li><p>When the <code class="docutils literal notranslate"><span class="pre">MiniTask</span></code> is created, it schedules its <code class="docutils literal notranslate"><span class="pre">step</span></code> method on
+the event loop using <a class="reference internal" href="../library/asyncio-eventloop.html#asyncio.loop.call_soon" title="asyncio.loop.call_soon"><code class="xref py py-meth docutils literal notranslate"><span class="pre">loop.call_soon()</span></code></a>.</p></li>
+<li><p>The event loop calls <code class="docutils literal notranslate"><span class="pre">step</span></code>, which calls <code class="docutils literal notranslate"><span class="pre">send(None)</span></code> on the
+coroutine. The coroutine prints <code class="docutils literal notranslate"><span class="pre">x:</span> <span class="pre">2</span></code> and reaches
+<code class="docutils literal notranslate"><span class="pre">await</span> <span class="pre">asyncio.sleep(0.5)</span></code>. Internally, <a class="reference internal" href="../library/asyncio-task.html#asyncio.sleep" title="asyncio.sleep"><code class="xref py py-func docutils literal notranslate"><span class="pre">asyncio.sleep()</span></code></a>
+creates a future, schedules a timer to set its result and awaits on
+it. The future is yielded and is returned by <code class="docutils literal notranslate"><span class="pre">send</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">step</span></code> adds itself as a callback to the future and returns to the
+event loop. The coroutine is now suspended. The task is not in the
+ready queue, so it is not executed again until the future is done.</p></li>
+<li><p>The event loop executes the other callbacks, which in this case is a
+step of <code class="docutils literal notranslate"><span class="pre">y</span></code>, and then waits for the timer. When the timer is due it
+sets the result of the future, which schedules <code class="docutils literal notranslate"><span class="pre">step</span></code> again.</p></li>
+<li><p>The event loop calls <code class="docutils literal notranslate"><span class="pre">step</span></code> and the coroutine continues after the
+<code class="docutils literal notranslate"><span class="pre">await</span></code>.</p></li>
+</ol>
+<p>Switching between tasks is therefore just the <code class="docutils literal notranslate"><span class="pre">step</span></code> of one task
+returning to the event loop and the event loop calling the next callback
+in the ready queue. A task which is waiting does not use any CPU time, as
+it is only a suspended coroutine and a callback registered on a future.</p>
+<p><a class="reference internal" href="../library/asyncio-task.html#asyncio.Task" title="asyncio.Task"><code class="xref py py-class docutils literal notranslate"><span class="pre">asyncio.Task</span></code></a> works the same way. It is also a subclass of
+<a class="reference internal" href="../library/asyncio-future.html#asyncio.Future" title="asyncio.Future"><code class="xref py py-class docutils literal notranslate"><span class="pre">Future</span></code></a> which becomes done when its coroutine completes. This
+allows a task to await on another task, and it is how
+<a class="reference internal" href="../library/asyncio-task.html#asyncio.gather" title="asyncio.gather"><code class="xref py py-func docutils literal notranslate"><span class="pre">asyncio.gather()</span></code></a> and <a class="reference internal" href="../library/asyncio-task.html#asyncio.TaskGroup" title="asyncio.TaskGroup"><code class="xref py py-class docutils literal notranslate"><span class="pre">asyncio.TaskGroup</span></code></a> wait for their
+tasks. Tasks are created using <a class="reference internal" href="../library/asyncio-task.html#asyncio.create_task" title="asyncio.create_task"><code class="xref py py-func docutils literal notranslate"><span class="pre">asyncio.create_task()</span></code></a> or
+<a class="reference internal" href="../library/asyncio-task.html#asyncio.TaskGroup.create_task" title="asyncio.TaskGroup.create_task"><code class="xref py py-meth docutils literal notranslate"><span class="pre">TaskGroup.create_task()</span></code></a>.</p>
+<div class="admonition note">
+<p class="admonition-title">備註</p>
+<p>The event loop only keeps weak references to tasks, so a reference
+must be kept to every created task, or <a class="reference internal" href="../library/asyncio-task.html#asyncio.TaskGroup" title="asyncio.TaskGroup"><code class="xref py py-class docutils literal notranslate"><span class="pre">asyncio.TaskGroup</span></code></a>
+should be used which does that automatically. See
+<a class="reference internal" href="../library/asyncio-task.html#asyncio.create_task" title="asyncio.create_task"><code class="xref py py-func docutils literal notranslate"><span class="pre">asyncio.create_task()</span></code></a> for details.</p>
+</div>
+</section>
+<section id="awaiting-on-coroutines-and-tasks">
+<h2>Awaiting on coroutines and tasks<a class="headerlink" href="#awaiting-on-coroutines-and-tasks" title="連結到這個標頭">¶</a></h2>
+<p>Awaiting on a coroutine and awaiting on a task behave differently, as the
+following example shows:</p>
+<div class="highlight-python3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">child</span><span class="p">(</span><span class="n">name</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">: running"</span><span class="p">)</span>
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">():</span>
+    <span class="n">task</span> <span class="o">=</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">create_task</span><span class="p">(</span><span class="n">child</span><span class="p">(</span><span class="s2">"task"</span><span class="p">))</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"main: created the task"</span><span class="p">)</span>
+    <span class="k">await</span> <span class="n">child</span><span class="p">(</span><span class="s2">"coroutine"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"main: awaited the coroutine"</span><span class="p">)</span>
+    <span class="k">await</span> <span class="n">task</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"main: awaited the task"</span><span class="p">)</span>
+
+<span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">main</span><span class="p">())</span>
+</pre></div>
+</div>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>main: created the task
+coroutine: running
+main: awaited the coroutine
+task: running
+main: awaited the task
+</pre></div>
+</div>
+<p>The task is created first but it runs after the coroutine.
+<a class="reference internal" href="../library/asyncio-task.html#asyncio.create_task" title="asyncio.create_task"><code class="xref py py-func docutils literal notranslate"><span class="pre">asyncio.create_task()</span></code></a> only schedules the task, and it cannot start
+executing until <code class="docutils literal notranslate"><span class="pre">main()</span></code> suspends. <code class="docutils literal notranslate"><span class="pre">await</span> <span class="pre">child(&quot;coroutine&quot;)</span></code> runs
+the coroutine immediately as part of the current task. Since nothing in
+it suspends, the event loop does not get to run and the scheduled task
+keeps waiting. <code class="docutils literal notranslate"><span class="pre">await</span> <span class="pre">task</span></code> awaits on a future which is not done yet,
+so <code class="docutils literal notranslate"><span class="pre">main()</span></code> is suspended and the event loop executes the task. When
+the task completes, <code class="docutils literal notranslate"><span class="pre">main()</span></code> is scheduled to be resumed.</p>
+<p>This means that a task is not necessarily suspended at every <code class="docutils literal notranslate"><span class="pre">await</span></code>.
+Awaiting on a coroutine which does not suspend, or on a future which is
+already done, continues without returning to the event loop, and the
+other tasks do not get to run in the meantime. If a long-running loop
+needs to let other tasks run, it can use <code class="docutils literal notranslate"><span class="pre">await</span> <span class="pre">asyncio.sleep(0)</span></code>,
+which suspends the current task and resumes it in the next iteration of
+the event loop.</p>
+</section>
+<section id="cancellation">
+<h2>Cancellation<a class="headerlink" href="#cancellation" title="連結到這個標頭">¶</a></h2>
+<p>A suspended task is not running, so it cannot be interrupted directly.
+When <a class="reference internal" href="../library/asyncio-task.html#asyncio.Task.cancel" title="asyncio.Task.cancel"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Task.cancel()</span></code></a> is called, the task is scheduled to run one
+more step, and in that step <a class="reference internal" href="../library/asyncio-exceptions.html#asyncio.CancelledError" title="asyncio.CancelledError"><code class="xref py py-exc docutils literal notranslate"><span class="pre">asyncio.CancelledError</span></code></a> is raised
+inside the coroutine at the <code class="docutils literal notranslate"><span class="pre">await</span></code> where it was suspended. This is
+done using <a class="reference internal" href="../reference/datamodel.html#coroutine.throw" title="coroutine.throw"><code class="xref py py-meth docutils literal notranslate"><span class="pre">throw()</span></code></a> instead of <a class="reference internal" href="../reference/datamodel.html#coroutine.send" title="coroutine.send"><code class="xref py py-meth docutils literal notranslate"><span class="pre">send()</span></code></a>.</p>
+<div class="highlight-python3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">worker</span><span class="p">():</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"worker: waiting"</span><span class="p">)</span>
+        <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mi">3600</span><span class="p">)</span>
+    <span class="k">except</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">CancelledError</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"worker: cancelled, cleaning up"</span><span class="p">)</span>
+        <span class="k">raise</span>
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">():</span>
+    <span class="n">task</span> <span class="o">=</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">create_task</span><span class="p">(</span><span class="n">worker</span><span class="p">())</span>
+    <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">task</span><span class="o">.</span><span class="n">cancel</span><span class="p">()</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="k">await</span> <span class="n">task</span>
+    <span class="k">except</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">CancelledError</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"main: worker was cancelled"</span><span class="p">)</span>
+
+<span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">main</span><span class="p">())</span>
+</pre></div>
+</div>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>worker: waiting
+worker: cancelled, cleaning up
+main: worker was cancelled
+</pre></div>
+</div>
+<p>The exception propagates through the awaiting coroutines like any other
+exception, so <a class="reference internal" href="../reference/compound_stmts.html#try"><code class="xref std std-keyword docutils literal notranslate"><span class="pre">try</span></code></a> ... <a class="reference internal" href="../reference/compound_stmts.html#finally"><code class="xref std std-keyword docutils literal notranslate"><span class="pre">finally</span></code></a> blocks and context
+managers are able to clean up.</p>
+<p>Since the exception is raised at an <code class="docutils literal notranslate"><span class="pre">await</span></code>, a task can only be
+cancelled where it is suspended, and the code between two suspensions is
+never interrupted by cancellation. After cleaning up, a coroutine should
+re-raise <a class="reference internal" href="../library/asyncio-exceptions.html#asyncio.CancelledError" title="asyncio.CancelledError"><code class="xref py py-exc docutils literal notranslate"><span class="pre">asyncio.CancelledError</span></code></a> instead of suppressing it.
+High-level APIs such as <a class="reference internal" href="../library/asyncio-task.html#asyncio.timeout" title="asyncio.timeout"><code class="xref py py-func docutils literal notranslate"><span class="pre">asyncio.timeout()</span></code></a> and
+<a class="reference internal" href="../library/asyncio-task.html#asyncio.TaskGroup" title="asyncio.TaskGroup"><code class="xref py py-class docutils literal notranslate"><span class="pre">asyncio.TaskGroup</span></code></a> rely on it for proper cancellation of tasks.</p>
+</section>
+<section id="implementing-asyncio-sleep">
+<h2>Implementing <code class="docutils literal notranslate"><span class="pre">asyncio.sleep</span></code><a class="headerlink" href="#implementing-asyncio-sleep" title="連結到這個標頭">¶</a></h2>
+<p>All the operations which wait in asyncio work in the same way: create a
+future, arrange for its result to be set later and await on it. For
+sleeping, the result is set by a timer:</p>
+<div class="highlight-python3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">time</span>
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">sleep</span><span class="p">(</span><span class="n">delay</span><span class="p">):</span>
+    <span class="n">loop</span> <span class="o">=</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">get_running_loop</span><span class="p">()</span>
+    <span class="n">future</span> <span class="o">=</span> <span class="n">loop</span><span class="o">.</span><span class="n">create_future</span><span class="p">()</span>
+    <span class="n">handle</span> <span class="o">=</span> <span class="n">loop</span><span class="o">.</span><span class="n">call_later</span><span class="p">(</span><span class="n">delay</span><span class="p">,</span> <span class="n">future</span><span class="o">.</span><span class="n">set_result</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="k">await</span> <span class="n">future</span>
+    <span class="k">finally</span><span class="p">:</span>
+        <span class="n">handle</span><span class="o">.</span><span class="n">cancel</span><span class="p">()</span>
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">ticker</span><span class="p">():</span>
+    <span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"tick"</span><span class="p">)</span>
+        <span class="k">await</span> <span class="n">sleep</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">():</span>
+    <span class="n">task</span> <span class="o">=</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">create_task</span><span class="p">(</span><span class="n">ticker</span><span class="p">())</span>
+    <span class="n">start</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span>
+    <span class="k">await</span> <span class="n">sleep</span><span class="p">(</span><span class="mf">3.5</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"slept for </span><span class="si">{</span><span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">start</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> seconds"</span><span class="p">)</span>
+    <span class="n">task</span><span class="o">.</span><span class="n">cancel</span><span class="p">()</span>
+
+<span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">main</span><span class="p">())</span>
+</pre></div>
+</div>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>tick
+tick
+tick
+tick
+slept for 3.5 seconds
+</pre></div>
+</div>
+<p>The ticker task keeps running while <code class="docutils literal notranslate"><span class="pre">main()</span></code> is sleeping, as <code class="docutils literal notranslate"><span class="pre">sleep</span></code>
+only suspends the task which awaits on it. Between the ticks the program
+does not use any CPU time, because the event loop itself is blocked
+waiting for the next timer. The <code class="docutils literal notranslate"><span class="pre">finally</span></code> block cancels the timer if
+the sleeping task is cancelled, which is what happens to the ticker task
+at the end. <a class="reference internal" href="../library/asyncio-task.html#asyncio.sleep" title="asyncio.sleep"><code class="xref py py-func docutils literal notranslate"><span class="pre">asyncio.sleep()</span></code></a> is implemented in the same way.</p>
+<p>Sleeping should not be implemented as a loop which checks the current
+time and yields to the event loop until the delay has elapsed. Such a
+loop is a busy wait. The task is ready to run in every iteration, so the
+event loop never blocks and one CPU core is used at 100% for the whole
+duration of the sleep.</p>
+<p>Note that the timer is not guaranteed to fire exactly after the delay.
+The callback is executed in the first iteration of the event loop after
+the timer is due, so if another task is blocking the event loop at that
+time, the sleep takes longer.</p>
+</section>
+<section id="waiting-for-i-o">
+<h2>Waiting for I/O<a class="headerlink" href="#waiting-for-i-o" title="連結到這個標頭">¶</a></h2>
+<p>Waiting for I/O works in the same way, except that the result of the
+future is set when a socket becomes ready. <a class="reference internal" href="../library/asyncio-eventloop.html#asyncio.loop.add_reader" title="asyncio.loop.add_reader"><code class="xref py py-meth docutils literal notranslate"><span class="pre">loop.add_reader()</span></code></a>
+registers a callback which the event loop calls when the socket has data
+available for reading:</p>
+<div class="highlight-python3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">socket</span>
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">recv</span><span class="p">(</span><span class="n">sock</span><span class="p">,</span> <span class="n">nbytes</span><span class="p">):</span>
+    <span class="n">loop</span> <span class="o">=</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">get_running_loop</span><span class="p">()</span>
+    <span class="n">future</span> <span class="o">=</span> <span class="n">loop</span><span class="o">.</span><span class="n">create_future</span><span class="p">()</span>
+    <span class="n">loop</span><span class="o">.</span><span class="n">add_reader</span><span class="p">(</span><span class="n">sock</span><span class="p">,</span> <span class="n">future</span><span class="o">.</span><span class="n">set_result</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="k">await</span> <span class="n">future</span>
+    <span class="k">finally</span><span class="p">:</span>
+        <span class="n">loop</span><span class="o">.</span><span class="n">remove_reader</span><span class="p">(</span><span class="n">sock</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">sock</span><span class="o">.</span><span class="n">recv</span><span class="p">(</span><span class="n">nbytes</span><span class="p">)</span>
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">():</span>
+    <span class="n">loop</span> <span class="o">=</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">get_running_loop</span><span class="p">()</span>
+    <span class="n">left</span><span class="p">,</span> <span class="n">right</span> <span class="o">=</span> <span class="n">socket</span><span class="o">.</span><span class="n">socketpair</span><span class="p">()</span>
+    <span class="n">left</span><span class="o">.</span><span class="n">setblocking</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
+    <span class="n">right</span><span class="o">.</span><span class="n">setblocking</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
+    <span class="k">with</span> <span class="n">left</span><span class="p">,</span> <span class="n">right</span><span class="p">:</span>
+        <span class="n">loop</span><span class="o">.</span><span class="n">call_later</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">left</span><span class="o">.</span><span class="n">send</span><span class="p">,</span> <span class="sa">b</span><span class="s2">"ping"</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"waiting for data..."</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="k">await</span> <span class="n">recv</span><span class="p">(</span><span class="n">right</span><span class="p">,</span> <span class="mi">100</span><span class="p">))</span>
+
+<span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">main</span><span class="p">())</span>
+</pre></div>
+</div>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>waiting for data...
+b'ping'
+</pre></div>
+</div>
+<p>The socket is non-blocking and <code class="docutils literal notranslate"><span class="pre">sock.recv</span></code> is called only after the
+operating system has reported that data is available, so the thread is
+never blocked on the socket.</p>
+<p>This example requires an event loop based on <a class="reference internal" href="../library/selectors.html#module-selectors" title="selectors: High-level I/O multiplexing."><code class="xref py py-mod docutils literal notranslate"><span class="pre">selectors</span></code></a>, which is
+the default on all platforms except Windows. Applications should use
+<a class="reference internal" href="../library/asyncio-eventloop.html#asyncio.loop.sock_recv" title="asyncio.loop.sock_recv"><code class="xref py py-meth docutils literal notranslate"><span class="pre">loop.sock_recv()</span></code></a> or the higher-level <a class="reference internal" href="../library/asyncio-stream.html#asyncio-streams"><span class="std std-ref">streams</span></a> instead, which work on all platforms and are
+implemented along the same lines.</p>
+</section>
+<section id="blocking-the-event-loop">
+<h2>Blocking the event loop<a class="headerlink" href="#blocking-the-event-loop" title="連結到這個標頭">¶</a></h2>
+<p>Since the event loop is a cooperative scheduler, a task which does not
+suspend blocks the event loop. While it is running, no other tasks are
+executed, no timers are fired and no I/O is processed.</p>
+<p>In the following program a heartbeat should be printed every second, but
+it is delayed by a blocking call to <a class="reference internal" href="../library/time.html#time.sleep" title="time.sleep"><code class="xref py py-func docutils literal notranslate"><span class="pre">time.sleep()</span></code></a>:</p>
+<div class="highlight-python3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">time</span>
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">heartbeat</span><span class="p">():</span>
+    <span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">time</span><span class="o">.</span><span class="n">strftime</span><span class="p">(</span><span class="s1">'</span><span class="si">%X</span><span class="s1">'</span><span class="p">)</span><span class="si">}</span><span class="s2"> heartbeat"</span><span class="p">)</span>
+        <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">():</span>
+    <span class="n">task</span> <span class="o">=</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">create_task</span><span class="p">(</span><span class="n">heartbeat</span><span class="p">())</span>
+    <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mf">2.5</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"starting slow work"</span><span class="p">)</span>
+    <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>  <span class="c1"># Blocks the thread and hence the event loop.</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"finished slow work"</span><span class="p">)</span>
+    <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+    <span class="n">task</span><span class="o">.</span><span class="n">cancel</span><span class="p">()</span>
+
+<span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">main</span><span class="p">())</span>
+</pre></div>
+</div>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>19:17:47 heartbeat
+19:17:48 heartbeat
+19:17:49 heartbeat
+starting slow work
+finished slow work
+19:17:52 heartbeat
+19:17:53 heartbeat
+</pre></div>
+</div>
+<p>No heartbeat was printed for three seconds. The same happens with any
+call which takes long to return, such as blocking network or file I/O, a
+blocking database driver or a CPU-bound computation.</p>
+<p>If an asynchronous version of the operation is available, it should be
+used instead. Otherwise the blocking call can be offloaded to a separate
+thread using <a class="reference internal" href="../library/asyncio-task.html#asyncio.to_thread" title="asyncio.to_thread"><code class="xref py py-func docutils literal notranslate"><span class="pre">asyncio.to_thread()</span></code></a>, which returns an awaitable so
+the calling task is suspended while the call is running. Replacing the
+<code class="docutils literal notranslate"><span class="pre">time.sleep(3)</span></code> line with</p>
+<div class="highlight-python3 notranslate"><div class="highlight"><pre><span></span><span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">to_thread</span><span class="p">(</span><span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>keeps the heartbeat running:</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>19:17:54 heartbeat
+19:17:55 heartbeat
+19:17:56 heartbeat
+starting slow work
+19:17:57 heartbeat
+19:17:58 heartbeat
+19:17:59 heartbeat
+finished slow work
+19:18:00 heartbeat
+19:18:01 heartbeat
+</pre></div>
+</div>
+<p>The <a class="reference internal" href="../library/asyncio-dev.html#asyncio-debug-mode"><span class="std std-ref">debug mode</span></a> of asyncio can be used to
+find such blocking calls. When it is enabled, for example using
+<code class="docutils literal notranslate"><span class="pre">asyncio.run(main(),</span> <span class="pre">debug=True)</span></code>, callbacks and task steps which take
+longer than 100 milliseconds are logged.</p>
+</section>
+<section id="event-loops-and-threads">
+<h2>Event loops and threads<a class="headerlink" href="#event-loops-and-threads" title="連結到這個標頭">¶</a></h2>
+<p>Since each thread can only run one event loop at a time, asyncio
+internally does book-keeping for each thread running an event loop and
+primarily stores three key pieces of state:</p>
+<ol class="arabic simple">
+<li><p><strong>Current loop</strong>: When a thread starts running an event loop, it sets
+its current loop to the instance of the running event loop. Once the
+event loop is stopped, the current loop is reset. The current loop is
+used to associate futures, tasks and callbacks with the running event
+loop. The current loop can be accessed using
+<a class="reference internal" href="../library/asyncio-eventloop.html#asyncio.get_running_loop" title="asyncio.get_running_loop"><code class="xref py py-func docutils literal notranslate"><span class="pre">asyncio.get_running_loop()</span></code></a>.</p></li>
+<li><p><strong>Tasks</strong>: When a task is created, it is added to the set of tasks of
+the current event loop, and once the task is completed, it is removed
+from the set. This allows each loop to manage its own tasks
+independently. The set of tasks can be accessed using
+<a class="reference internal" href="../library/asyncio-task.html#asyncio.all_tasks" title="asyncio.all_tasks"><code class="xref py py-func docutils literal notranslate"><span class="pre">asyncio.all_tasks()</span></code></a>.</p></li>
+<li><p><strong>Current task</strong>: When a task starts executing, it is set as the
+current task for the event loop, and once the task completes or
+suspends by awaiting on something, the current task is reset.
+High-level APIs such as <a class="reference internal" href="../library/asyncio-task.html#asyncio.timeout" title="asyncio.timeout"><code class="xref py py-func docutils literal notranslate"><span class="pre">asyncio.timeout()</span></code></a> and
+<a class="reference internal" href="../library/asyncio-task.html#asyncio.TaskGroup" title="asyncio.TaskGroup"><code class="xref py py-class docutils literal notranslate"><span class="pre">asyncio.TaskGroup</span></code></a> rely on the current task for proper
+cancellation of tasks. The current task can be accessed using
+<a class="reference internal" href="../library/asyncio-task.html#asyncio.current_task" title="asyncio.current_task"><code class="xref py py-func docutils literal notranslate"><span class="pre">asyncio.current_task()</span></code></a>.</p></li>
+</ol>
+<p>Multiple threads can each run their own event loop, and each thread only
+sees its own state:</p>
+<div class="highlight-python3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">threading</span>
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">():</span>
+    <span class="n">name</span> <span class="o">=</span> <span class="n">threading</span><span class="o">.</span><span class="n">current_thread</span><span class="p">()</span><span class="o">.</span><span class="n">name</span>
+    <span class="n">tasks</span> <span class="o">=</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">all_tasks</span><span class="p">()</span>
+    <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">tasks</span><span class="p">)</span><span class="si">}</span><span class="s2"> task in this event loop"</span><span class="p">)</span>
+
+<span class="n">threads</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="n">threading</span><span class="o">.</span><span class="n">Thread</span><span class="p">(</span><span class="n">target</span><span class="o">=</span><span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">,</span> <span class="n">args</span><span class="o">=</span><span class="p">(</span><span class="n">main</span><span class="p">(),))</span>
+    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>
+<span class="p">]</span>
+<span class="k">for</span> <span class="n">thread</span> <span class="ow">in</span> <span class="n">threads</span><span class="p">:</span>
+    <span class="n">thread</span><span class="o">.</span><span class="n">start</span><span class="p">()</span>
+<span class="k">for</span> <span class="n">thread</span> <span class="ow">in</span> <span class="n">threads</span><span class="p">:</span>
+    <span class="n">thread</span><span class="o">.</span><span class="n">join</span><span class="p">()</span>
+</pre></div>
+</div>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>Thread-1 (run): 1 task in this event loop
+Thread-3 (run): 1 task in this event loop
+Thread-2 (run): 1 task in this event loop
+</pre></div>
+</div>
+<p>An event loop and its futures and tasks are not thread-safe and should
+only be used from the thread running the event loop. To schedule
+a callback or a coroutine on an event loop running in a different thread,
+<a class="reference internal" href="../library/asyncio-eventloop.html#asyncio.loop.call_soon_threadsafe" title="asyncio.loop.call_soon_threadsafe"><code class="xref py py-meth docutils literal notranslate"><span class="pre">loop.call_soon_threadsafe()</span></code></a> and
+<a class="reference internal" href="../library/asyncio-task.html#asyncio.run_coroutine_threadsafe" title="asyncio.run_coroutine_threadsafe"><code class="xref py py-func docutils literal notranslate"><span class="pre">asyncio.run_coroutine_threadsafe()</span></code></a> should be used, which also wake
+up the event loop if it is blocked waiting for I/O.</p>
+<p>Since all the tasks of an event loop run in a single thread, CPU-bound
+tasks, which would otherwise block the event loop, are typically
+offloaded to separate threads. However, the <a class="reference internal" href="../glossary.html#term-global-interpreter-lock"><span class="xref std std-term">global interpreter
+lock</span></a> limits true parallel execution of Python code across threads.
+Hence, even when tasks are offloaded, they still compete for the GIL for
+execution. The GIL also prevents execution of multiple event loops in
+parallel running in different threads.</p>
+<p>The <a class="reference internal" href="../glossary.html#term-free-threaded-build"><span class="xref std std-term">free-threaded build</span></a> of CPython removes the GIL, allowing
+multiple threads to execute in parallel. This means that the offloaded
+tasks run in parallel with the event loop, and multiple event loops can
+run in parallel in different threads, which enables asyncio applications
+to scale across multiple CPU cores. See <a class="reference internal" href="../library/asyncio-threading.html#asyncio-threading"><span class="std std-ref">asyncio and free-threaded Python</span></a> for
+more details.</p>
+</section>
+<section id="summary">
+<h2>Summary<a class="headerlink" href="#summary" title="連結到這個標頭">¶</a></h2>
+<p>In this document, we explored how asyncio works internally. The event
+loop is a scheduler which executes the callbacks in its ready queue, and
+waits for timers and I/O when there is nothing to run. A task runs its
+coroutine until the coroutine awaits on a pending future, and the task is
+scheduled again once that future is done. Timers, socket I/O,
+cancellation and awaiting on other tasks are all implemented using this
+mechanism.</p>
+<p>Since the scheduling is cooperative, blocking calls and CPU-bound work
+should be offloaded to separate threads so that the event loop can keep
+running other tasks. Each thread can run its own event loop, and on the
+free-threaded build multiple event loops can run in parallel, which
+allows asyncio applications to take advantage of multiple CPU cores.</p>
+</section>
+</section>
+
+
+            <div class="clearer"></div>
+          </div>
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+  <div>
+    <h3><a href="../contents.html">目錄</a></h3>
+    <ul>
+<li><a class="reference internal" href="#">How <code class="xref py py-mod docutils literal notranslate"><span class="pre">asyncio</span></code> works</a><ul>
+<li><a class="reference internal" href="#the-event-loop">The event loop</a></li>
+<li><a class="reference internal" href="#coroutines">Coroutines</a></li>
+<li><a class="reference internal" href="#futures">Futures</a></li>
+<li><a class="reference internal" href="#tasks">Tasks</a></li>
+<li><a class="reference internal" href="#awaiting-on-coroutines-and-tasks">Awaiting on coroutines and tasks</a></li>
+<li><a class="reference internal" href="#cancellation">Cancellation</a></li>
+<li><a class="reference internal" href="#implementing-asyncio-sleep">Implementing <code class="docutils literal notranslate"><span class="pre">asyncio.sleep</span></code></a></li>
+<li><a class="reference internal" href="#waiting-for-i-o">Waiting for I/O</a></li>
+<li><a class="reference internal" href="#blocking-the-event-loop">Blocking the event loop</a></li>
+<li><a class="reference internal" href="#event-loops-and-threads">Event loops and threads</a></li>
+<li><a class="reference internal" href="#summary">Summary</a></li>
+</ul>
+</li>
+</ul>
+
+  </div>
+  <div>
+    <h4>上個主題</h4>
+    <p class="topless"><a href="index.html"
+                          title="上一章">Topic guides</a></p>
+  </div>
+  <div>
+    <h4>下個主題</h4>
+    <p class="topless"><a href="cporting.html"
+                          title="下一章">Porting extension modules to Python 3</a></p>
+  </div>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const title = document.querySelector('meta[property="og:title"]').content;
+        const elements = document.querySelectorAll('.improvepage');
+        const pageurl = window.location.href.split('?')[0];
+        elements.forEach(element => {
+            const url = new URL(element.href.split('?')[0].replace("-nojs", ""));
+            url.searchParams.set('pagetitle', title);
+            url.searchParams.set('pageurl', pageurl);
+            url.searchParams.set('pagesource', "howto/asyncio.rst");
+            element.href = url.toString();
+        });
+    });
+  </script>
+  <div role="note" aria-label="source link">
+    <h3>此頁面</h3>
+    <ul class="this-page-menu">
+      <li><a href="../bugs.html">回報錯誤</a></li>
+      <li><a class="improvepage" href="../improve-page-nojs.html">改進此頁面</a></li>
+      <li>
+        <a href="https://github.com/python/cpython/blob/3.15/Doc/howto/asyncio.rst?plain=1"
+            rel="nofollow">顯示原始碼
+        </a>
+      </li>
+      
+      <li>
+        <a href="https://github.com/python/python-docs-zh-tw/blob/3.15/howto/asyncio.po?plain=1"
+           rel="nofollow">顯示翻譯原始碼</a>
+      </li>
+      
+    </ul>
+  </div>
+        </div>
+<div id="sidebarbutton" title="收合側邊欄">
+<span>«</span>
+</div>
+
+      </div>
+      <div class="clearer"></div>
+    </div>  
+    <div class="related" role="navigation" aria-label="Related">
+      <h3>導航</h3>
+      <ul>
+        <li class="right" style="margin-right: 10px">
+          <a href="../genindex.html" title="總索引"
+             >索引</a></li>
+        <li class="right" >
+          <a href="../py-modindex.html" title="Python 模組索引"
+             >模組</a> |</li>
+        <li class="right" >
+          <a href="cporting.html" title="Porting extension modules to Python 3"
+             >下一頁</a> |</li>
+        <li class="right" >
+          <a href="index.html" title="Topic guides"
+             >上一頁</a> |</li>
+
+          <li class="root-icon"><img src="../_static/py.svg" alt="Python logo" style="vertical-align: middle; margin-top: -1px"></li>
+          <li><a href="https://www.python.org/">Python</a> &#187;</li>
+          <li class="switchers">
+            <div class="language_switcher_placeholder"></div>
+            <div class="version_switcher_placeholder"></div>
+          </li>
+          <li>
+              
+          </li>
+    <li id="cpython-language-and-version">
+      <a href="../index.html">3.15.3 documentation</a> &#187;
+    </li>
+
+          <li class="nav-item nav-item-1"><a href="index.html" >Topic guides</a> &#187;</li>
+        <li class="nav-item nav-item-this"><a href="">How <code class="xref py py-mod docutils literal notranslate"><span class="pre">asyncio</span></code> works</a></li>
+                <li class="right">
+                    
+
+    <div class="inline-search" role="search">
+        <form class="inline-search" action="../search.html" method="get">
+          <input placeholder="快速搜索" aria-label="快速搜索" type="search" name="q" id="search-box">
+          <input type="submit" value="前往">
+        </form>
+    </div>
+                     |
+                </li>
+            <li class="right">
+<label class="theme-selector-label">
+    主題
+    <select class="theme-selector" oninput="activateTheme(this.value)">
+        <option value="auto" selected>自動</option>
+        <option value="light">淺色模式</option>
+        <option value="dark">深色模式</option>
+    </select>
+</label> |</li>
+            
+      </ul>
+    </div>  
+    <div class="footer">
+    &copy; <a href="../copyright.html">版權所有</a> 2001 Python Software Foundation.
+    <br>
+    此頁面採用 Python 軟體基金會授權條款第 2 版。
+    <br>
+    文件中的範例、應用技巧與其他程式碼額外採用了 Zero Clause BSD 授權條款。
+    <br>
+    
+      更多訊息請見<a href="/license.html">歷史與授權條款</a>。<br>
+    
+    
+    <br>
+
+    Python 軟體基金會是一家非營利法人。
+<a href="https://www.python.org/psf/donations/">敬請捐贈。</a>
+<br>
+    <br>
+      最後更新於 12月 14, 2026 (06:39 UTC)。
+    
+      <a href="/bugs.html">發現 bug</a>？
+    
+    <br>
+
+    以 <a href="https://www.sphinx-doc.org/">Sphinx</a>8.2.3建立。 
+    </div>
+
+  </body>
+</html>

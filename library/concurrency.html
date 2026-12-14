@@ -5,14 +5,14 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>並行執行 (Concurrent Execution) &#8212; Python 3.15.2 說明文件</title><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>並行執行 (Concurrent Execution) &#8212; Python 3.15.3 說明文件</title><meta name="viewport" content="width=device-width, initial-scale=1.0">
     
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
     <link rel="stylesheet" type="text/css" href="../_static/classic.css?v=234b1a7c" />
     <link rel="stylesheet" type="text/css" href="../_static/pydoctheme.css?v=48df1187" />
     <link id="pygments_dark_css" media="(prefers-color-scheme: dark)" rel="stylesheet" type="text/css" href="../_static/pygments_dark.css?v=0fc419ee" />
     
-    <script src="../_static/documentation_options.js?v=7cc15be9"></script>
+    <script src="../_static/documentation_options.js?v=81b164af"></script>
     <script src="../_static/doctools.js?v=9bcbadda"></script>
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/translations.js?v=cbf116e0"></script>
@@ -20,7 +20,7 @@
     <script src="../_static/sidebar.js"></script>
     
     <link rel="search" type="application/opensearchdescription+xml"
-          title="在 Python 3.15.2 說明文件 中搜尋"
+          title="在 Python 3.15.3 說明文件 中搜尋"
           href="../_static/opensearch.xml"/>
     <link rel="author" title="關於這些文件" href="../about.html" />
     <link rel="index" title="索引" href="../genindex.html" />
@@ -159,7 +159,7 @@
               
           </li>
     <li id="cpython-language-and-version">
-      <a href="../index.html">3.15.2 documentation</a> &#187;
+      <a href="../index.html">3.15.3 documentation</a> &#187;
     </li>
 
           <li class="nav-item nav-item-1"><a href="index.html" accesskey="U">Python 標準函式庫 (Standard Library)</a> &#187;</li>
@@ -195,7 +195,54 @@
             
   <section id="concurrent-execution">
 <span id="concurrency"></span><h1>並行執行 (Concurrent Execution)<a class="headerlink" href="#concurrent-execution" title="連結到這個標頭">¶</a></h1>
-<p>本章節描述的模組在程式的並行執行上提供支援。選擇要使用哪一個工具則取決於是執行什麼樣的任務（CPU 密集或 IO 密集）與偏好的開發風格（事件驅動協作式多工處理或搶占式多工處理）。以下為此章節總覽：</p>
+<p>The modules described in this chapter provide support for concurrent
+execution of code. The appropriate choice of tool will depend on the
+task to be executed (<a class="reference internal" href="../glossary.html#term-CPU-bound"><span class="xref std std-term">CPU-bound</span></a> vs <a class="reference internal" href="../glossary.html#term-I-O-bound"><span class="xref std std-term">I/O-bound</span></a>) and
+preferred style of
+development (event driven cooperative multitasking vs preemptive
+multitasking). Here's an overview:</p>
+<table class="docutils align-default" id="concurrency-choosing">
+<colgroup>
+<col style="width: 40.0%" />
+<col style="width: 30.0%" />
+<col style="width: 30.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>What the program does</p></th>
+<th class="head"><p>Default build</p></th>
+<th class="head"><p><a class="reference internal" href="../glossary.html#term-free-threaded-build"><span class="xref std std-term">Free-threaded build</span></a></p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Calls blocking functions, such as file or database access</p></td>
+<td><p>Threads</p></td>
+<td><p>Threads</p></td>
+</tr>
+<tr class="row-odd"><td><p>Waits on many network connections, or needs cancellation and timeouts</p></td>
+<td><p><a class="reference internal" href="asyncio.html#module-asyncio" title="asyncio: Asynchronous I/O."><code class="xref py py-mod docutils literal notranslate"><span class="pre">asyncio</span></code></a></p></td>
+<td><p><a class="reference internal" href="asyncio.html#module-asyncio" title="asyncio: Asynchronous I/O."><code class="xref py py-mod docutils literal notranslate"><span class="pre">asyncio</span></code></a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="../glossary.html#term-CPU-bound"><span class="xref std std-term">CPU-bound</span></a> work in <a class="reference internal" href="../glossary.html#term-native-code"><span class="xref std std-term">native code</span></a> that releases the
+<a class="reference internal" href="../glossary.html#term-global-interpreter-lock"><span class="xref std std-term">global interpreter lock</span></a></p></td>
+<td><p>Threads</p></td>
+<td><p>Threads</p></td>
+</tr>
+<tr class="row-odd"><td><p>CPU-bound work in Python code</p></td>
+<td><p><a class="reference internal" href="multiprocessing.html#module-multiprocessing" title="multiprocessing: Process-based parallelism."><code class="xref py py-mod docutils literal notranslate"><span class="pre">multiprocessing</span></code></a> or <a class="reference internal" href="concurrent.interpreters.html#module-concurrent.interpreters" title="concurrent.interpreters: Multiple interpreters in the same process"><code class="xref py py-mod docutils literal notranslate"><span class="pre">concurrent.interpreters</span></code></a></p></td>
+<td><p>Threads</p></td>
+</tr>
+<tr class="row-even"><td><p>Work that shares little data or needs isolation</p></td>
+<td><p><a class="reference internal" href="multiprocessing.html#module-multiprocessing" title="multiprocessing: Process-based parallelism."><code class="xref py py-mod docutils literal notranslate"><span class="pre">multiprocessing</span></code></a> or <a class="reference internal" href="concurrent.interpreters.html#module-concurrent.interpreters" title="concurrent.interpreters: Multiple interpreters in the same process"><code class="xref py py-mod docutils literal notranslate"><span class="pre">concurrent.interpreters</span></code></a></p></td>
+<td><p><a class="reference internal" href="multiprocessing.html#module-multiprocessing" title="multiprocessing: Process-based parallelism."><code class="xref py py-mod docutils literal notranslate"><span class="pre">multiprocessing</span></code></a> or <a class="reference internal" href="concurrent.interpreters.html#module-concurrent.interpreters" title="concurrent.interpreters: Multiple interpreters in the same process"><code class="xref py py-mod docutils literal notranslate"><span class="pre">concurrent.interpreters</span></code></a></p></td>
+</tr>
+</tbody>
+</table>
+<p>In an <a class="reference internal" href="asyncio.html#module-asyncio" title="asyncio: Asynchronous I/O."><code class="xref py py-mod docutils literal notranslate"><span class="pre">asyncio</span></code></a> program, use <a class="reference internal" href="asyncio-task.html#asyncio.to_thread" title="asyncio.to_thread"><code class="xref py py-func docutils literal notranslate"><span class="pre">asyncio.to_thread()</span></code></a> for the work the
+table assigns to threads. Calling a blocking function directly stalls the event
+loop, even if the function releases the <a class="reference internal" href="../glossary.html#term-global-interpreter-lock"><span class="xref std std-term">global interpreter lock</span></a>.</p>
+<p>The modules listed below provide these tools, along with lower-level building
+blocks such as <a class="reference internal" href="queue.html#module-queue" title="queue: A synchronized queue class."><code class="xref py py-mod docutils literal notranslate"><span class="pre">queue</span></code></a> and <a class="reference internal" href="contextvars.html#module-contextvars" title="contextvars: Context Variables"><code class="xref py py-mod docutils literal notranslate"><span class="pre">contextvars</span></code></a>. <a class="reference internal" href="asyncio.html#module-asyncio" title="asyncio: Asynchronous I/O."><code class="xref py py-mod docutils literal notranslate"><span class="pre">asyncio</span></code></a> is
+documented in <a class="reference internal" href="ipc.html#ipc"><span class="std std-ref">網路與行程間通訊</span></a>.</p>
 <div class="toctree-wrapper compound">
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="threading.html"><code class="xref py py-mod docutils literal notranslate"><span class="pre">threading</span></code> --- 執行緒層級的平行處理</a><ul>
@@ -446,7 +493,7 @@
               
           </li>
     <li id="cpython-language-and-version">
-      <a href="../index.html">3.15.2 documentation</a> &#187;
+      <a href="../index.html">3.15.3 documentation</a> &#187;
     </li>
 
           <li class="nav-item nav-item-1"><a href="index.html" >Python 標準函式庫 (Standard Library)</a> &#187;</li>
@@ -491,7 +538,7 @@
 <a href="https://www.python.org/psf/donations/">敬請捐贈。</a>
 <br>
     <br>
-      最後更新於 12月 07, 2026 (11:46 UTC)。
+      最後更新於 12月 14, 2026 (06:39 UTC)。
     
       <a href="/bugs.html">發現 bug</a>？
     

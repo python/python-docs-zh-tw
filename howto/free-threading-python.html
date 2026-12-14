@@ -5,14 +5,14 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Python 自由執行緒的支援 &#8212; Python 3.15.2 說明文件</title><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Python 自由執行緒的支援 &#8212; Python 3.15.3 說明文件</title><meta name="viewport" content="width=device-width, initial-scale=1.0">
     
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
     <link rel="stylesheet" type="text/css" href="../_static/classic.css?v=234b1a7c" />
     <link rel="stylesheet" type="text/css" href="../_static/pydoctheme.css?v=48df1187" />
     <link id="pygments_dark_css" media="(prefers-color-scheme: dark)" rel="stylesheet" type="text/css" href="../_static/pygments_dark.css?v=0fc419ee" />
     
-    <script src="../_static/documentation_options.js?v=7cc15be9"></script>
+    <script src="../_static/documentation_options.js?v=81b164af"></script>
     <script src="../_static/doctools.js?v=9bcbadda"></script>
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/translations.js?v=cbf116e0"></script>
@@ -20,14 +20,14 @@
     <script src="../_static/sidebar.js"></script>
     
     <link rel="search" type="application/opensearchdescription+xml"
-          title="在 Python 3.15.2 說明文件 中搜尋"
+          title="在 Python 3.15.3 說明文件 中搜尋"
           href="../_static/opensearch.xml"/>
     <link rel="author" title="關於這些文件" href="../about.html" />
     <link rel="index" title="索引" href="../genindex.html" />
     <link rel="search" title="搜尋" href="../search.html" />
     <link rel="copyright" title="版權所有" href="../copyright.html" />
-    <link rel="next" title="支援自由執行緒的 C API 擴充" href="free-threading-extensions.html" />
-    <link rel="prev" title="Python 2.3 方法解析順序" href="mro.html" />
+    <link rel="next" title="C API extension support for free threading" href="free-threading-extensions.html" />
+    <link rel="prev" title="The Python 2.3 method resolution order" href="mro.html" />
     
       
       <link rel="canonical" href="https://docs.python.org/3/howto/free-threading-python.html">
@@ -91,26 +91,26 @@
     <ul>
 <li><a class="reference internal" href="#">Python 自由執行緒的支援</a><ul>
 <li><a class="reference internal" href="#installation">安裝</a></li>
-<li><a class="reference internal" href="#identifying-free-threaded-python">Identifying free-threaded Python</a></li>
-<li><a class="reference internal" href="#the-global-interpreter-lock-in-free-threaded-python">The global interpreter lock in free-threaded Python</a></li>
+<li><a class="reference internal" href="#identifying-free-threaded-python">辨識自由執行緒的 Python</a></li>
+<li><a class="reference internal" href="#the-global-interpreter-lock-in-free-threaded-python">自由執行緒 Python 中的全域直譯器鎖</a></li>
 <li><a class="reference internal" href="#thread-safety">執行緒安全</a></li>
 <li><a class="reference internal" href="#known-limitations">已知限制</a><ul>
 <li><a class="reference internal" href="#immortalization">不滅化 (Immortalization)</a></li>
-<li><a class="reference internal" href="#frame-objects">Frame objects</a></li>
+<li><a class="reference internal" href="#frame-objects">Frame 物件</a></li>
 <li><a class="reference internal" href="#iterators">疊代器</a></li>
 <li><a class="reference internal" href="#single-threaded-performance">單執行緒效能</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#behavioral-changes">Behavioral changes</a><ul>
-<li><a class="reference internal" href="#context-variables">Context variables</a></li>
-<li><a class="reference internal" href="#warning-filters">Warning filters</a></li>
-<li><a class="reference internal" href="#increased-memory-usage">Increased memory usage</a><ul>
-<li><a class="reference internal" href="#all-interned-strings-are-immortal">All interned strings are immortal</a></li>
-<li><a class="reference internal" href="#non-gc-objects-have-a-larger-object-header">Non-GC objects have a larger object header</a></li>
-<li><a class="reference internal" href="#qsbr-can-delay-freeing-of-memory">QSBR can delay freeing of memory</a></li>
-<li><a class="reference internal" href="#mimalloc-allocator-vs-pymalloc">mimalloc allocator vs pymalloc</a></li>
-<li><a class="reference internal" href="#free-threaded-reference-counting-can-cause-objects-to-live-longer">Free-threaded reference counting can cause objects to live longer</a></li>
-<li><a class="reference internal" href="#per-thread-reference-counting-can-delay-freeing-objects">Per-thread reference counting can delay freeing objects</a></li>
+<li><a class="reference internal" href="#behavioral-changes">行為變更</a><ul>
+<li><a class="reference internal" href="#context-variables">情境變數</a></li>
+<li><a class="reference internal" href="#warning-filters">警告過濾器</a></li>
+<li><a class="reference internal" href="#increased-memory-usage">記憶體用量增加</a><ul>
+<li><a class="reference internal" href="#all-interned-strings-are-immortal">所有被駐留的字串都是不滅的</a></li>
+<li><a class="reference internal" href="#non-gc-objects-have-a-larger-object-header">非 GC 物件有較大的物件標頭</a></li>
+<li><a class="reference internal" href="#qsbr-can-delay-freeing-of-memory">QSBR 可能延遲記憶體的釋放</a></li>
+<li><a class="reference internal" href="#mimalloc-allocator-vs-pymalloc">mimalloc 配置器與 pymalloc</a></li>
+<li><a class="reference internal" href="#free-threaded-reference-counting-can-cause-objects-to-live-longer">自由執行緒的參照計數可能使物件存活更久</a></li>
+<li><a class="reference internal" href="#per-thread-reference-counting-can-delay-freeing-objects">執行緒各自的參照計數可能延遲物件的釋放</a></li>
 </ul>
 </li>
 </ul>
@@ -123,12 +123,12 @@
   <div>
     <h4>上個主題</h4>
     <p class="topless"><a href="mro.html"
-                          title="上一章">Python 2.3 方法解析順序</a></p>
+                          title="上一章">The Python 2.3 method resolution order</a></p>
   </div>
   <div>
     <h4>下個主題</h4>
     <p class="topless"><a href="free-threading-extensions.html"
-                          title="下一章">支援自由執行緒的 C API 擴充</a></p>
+                          title="下一章">C API extension support for free threading</a></p>
   </div>
   <script>
     document.addEventListener('DOMContentLoaded', () => {
@@ -177,10 +177,10 @@
           <a href="../py-modindex.html" title="Python 模組索引"
              >模組</a> |</li>
         <li class="right" >
-          <a href="free-threading-extensions.html" title="支援自由執行緒的 C API 擴充"
+          <a href="free-threading-extensions.html" title="C API extension support for free threading"
              accesskey="N">下一頁</a> |</li>
         <li class="right" >
-          <a href="mro.html" title="Python 2.3 方法解析順序"
+          <a href="mro.html" title="The Python 2.3 method resolution order"
              accesskey="P">上一頁</a> |</li>
 
           <li class="root-icon"><img src="../_static/py.svg" alt="Python logo" style="vertical-align: middle; margin-top: -1px"></li>
@@ -193,10 +193,10 @@
               
           </li>
     <li id="cpython-language-and-version">
-      <a href="../index.html">3.15.2 documentation</a> &#187;
+      <a href="../index.html">3.15.3 documentation</a> &#187;
     </li>
 
-          <li class="nav-item nav-item-1"><a href="index.html" accesskey="U">Python 如何達成任務</a> &#187;</li>
+          <li class="nav-item nav-item-1"><a href="index.html" accesskey="U">Topic guides</a> &#187;</li>
         <li class="nav-item nav-item-this"><a href="">Python 自由執行緒的支援</a></li>
                 <li class="right">
                     
@@ -229,54 +229,29 @@
             
   <section id="python-support-for-free-threading">
 <span id="freethreading-python-howto"></span><h1>Python 自由執行緒的支援<a class="headerlink" href="#python-support-for-free-threading" title="連結到這個標頭">¶</a></h1>
-<p>Starting with the 3.13 release, CPython has support for a build of
-Python called <a class="reference internal" href="../glossary.html#term-free-threading"><span class="xref std std-term">free threading</span></a> where the <a class="reference internal" href="../glossary.html#term-global-interpreter-lock"><span class="xref std std-term">global interpreter lock</span></a>
-(GIL) is disabled.  Free-threaded execution allows for full utilization of the
-available processing power by running threads in parallel on available CPU cores.
-While not all software will benefit from this automatically, programs
-designed with threading in mind will run faster on multi-core hardware.</p>
-<p>Some third-party packages, in particular ones
-with an <a class="reference internal" href="../glossary.html#term-extension-module"><span class="xref std std-term">extension module</span></a>, may not be ready for use in a
-free-threaded build, and will re-enable the <a class="reference internal" href="../glossary.html#term-GIL"><span class="xref std std-term">GIL</span></a>.</p>
-<p>This document describes the implications of free threading
-for Python code.  See <a class="reference internal" href="free-threading-extensions.html#freethreading-extensions-howto"><span class="std std-ref">支援自由執行緒的 C API 擴充</span></a> for information on
-how to write C extensions that support the free-threaded build.</p>
+<p>從 3.13 版本開始，CPython 支援一種名為<a class="reference internal" href="../glossary.html#term-free-threading"><span class="xref std std-term">自由執行緒</span></a>的 Python 建置版本，其中<a class="reference internal" href="../glossary.html#term-global-interpreter-lock"><span class="xref std std-term">全域直譯器鎖</span></a> (GIL) 被停用。自由執行緒的執行方式能讓執行緒在可用的 CPU 核心上平行運行，進而充分利用可用的處理能力。雖然並非所有軟體都能自動從中受益，但在設計時已考慮執行緒的程式，在多核心硬體上會執行得更快。</p>
+<p>部分第三方套件，特別是包含<a class="reference internal" href="../glossary.html#term-extension-module"><span class="xref std std-term">擴充模組</span></a>的套件，可能尚未準備好在自由執行緒建置中使用，並會重新啟用 <a class="reference internal" href="../glossary.html#term-GIL"><span class="xref std std-term">GIL</span></a>。</p>
+<p>本文件說明自由執行緒對 Python 程式碼的影響。關於如何撰寫支援自由執行緒建置的 C 擴充，請參閱 <a class="reference internal" href="free-threading-extensions.html#freethreading-extensions-howto"><span class="std std-ref">C API extension support for free threading</span></a>。</p>
 <div class="admonition seealso">
 <p class="admonition-title">也參考</p>
-<p><span class="target" id="index-0"></span><a class="pep reference external" href="https://peps.python.org/pep-0703/"><strong>PEP 703</strong></a> – Making the Global Interpreter Lock Optional in CPython for an
-overall description of free-threaded Python.</p>
+<p><span class="target" id="index-6"></span><a class="pep reference external" href="https://peps.python.org/pep-0703/"><strong>PEP 703</strong></a> – Making the Global Interpreter Lock Optional in CPython，其中有對自由執行緒 Python 的整體描述。</p>
 </div>
 <section id="installation">
 <h2>安裝<a class="headerlink" href="#installation" title="連結到這個標頭">¶</a></h2>
-<p>Starting with Python 3.13, the official macOS and Windows installers
-optionally support installing free-threaded Python binaries.  The installers
-are available at <a class="reference external" href="https://www.python.org/downloads/">https://www.python.org/downloads/</a>.</p>
-<p>For information on other platforms, see the <a class="reference external" href="https://py-free-threading.github.io/installing-cpython/">Installing a Free-Threaded Python</a>, a
-community-maintained installation guide for installing free-threaded Python.</p>
-<p>When building CPython from source, the <a class="reference internal" href="../using/configure.html#cmdoption-disable-gil"><code class="xref std std-option docutils literal notranslate"><span class="pre">--disable-gil</span></code></a> configure option
-should be used to build a free-threaded Python interpreter.</p>
+<p>從 Python 3.13 開始，官方的 macOS 和 Windows 安裝程式可選擇性地支援安裝自由執行緒的 Python 二進位檔。安裝程式可在 <a class="reference external" href="https://www.python.org/downloads/">https://www.python.org/downloads/</a> 取得。</p>
+<p>關於其他平台的資訊，請參閱 <a class="reference external" href="https://py-free-threading.github.io/installing-cpython/">Installing a Free-Threaded Python</a>，這是由社群維護、用於安裝自由執行緒 Python 的安裝指南。</p>
+<p>從原始碼建置 CPython 時，應使用 <a class="reference internal" href="../using/configure.html#cmdoption-disable-gil"><code class="xref std std-option docutils literal notranslate"><span class="pre">--disable-gil</span></code></a> 設定選項來建置自由執行緒的 Python 直譯器。</p>
 </section>
 <section id="identifying-free-threaded-python">
-<h2>Identifying free-threaded Python<a class="headerlink" href="#identifying-free-threaded-python" title="連結到這個標頭">¶</a></h2>
-<p>To check if the current interpreter supports free-threading, <a class="reference internal" href="../using/cmdline.html#cmdoption-V"><code class="xref std std-option docutils literal notranslate"><span class="pre">python</span> <span class="pre">-VV</span></code></a>
-and <a class="reference internal" href="../library/sys.html#sys.version" title="sys.version"><code class="xref py py-data docutils literal notranslate"><span class="pre">sys.version</span></code></a> contain &quot;free-threading build&quot;.
-The new <a class="reference internal" href="../library/sys.html#sys._is_gil_enabled" title="sys._is_gil_enabled"><code class="xref py py-func docutils literal notranslate"><span class="pre">sys._is_gil_enabled()</span></code></a> function can be used to check whether
-the GIL is actually disabled in the running process.</p>
-<p>The <code class="docutils literal notranslate"><span class="pre">sysconfig.get_config_var(&quot;Py_GIL_DISABLED&quot;)</span></code> configuration variable can
-be used to determine whether the build supports free threading.  If the variable
-is set to <code class="docutils literal notranslate"><span class="pre">1</span></code>, then the build supports free threading.  This is the recommended
-mechanism for decisions related to the build configuration.</p>
+<h2>辨識自由執行緒的 Python<a class="headerlink" href="#identifying-free-threaded-python" title="連結到這個標頭">¶</a></h2>
+<p>要檢查目前的直譯器是否支援自由執行緒，可查看 <a class="reference internal" href="../using/cmdline.html#cmdoption-V"><code class="xref std std-option docutils literal notranslate"><span class="pre">python</span> <span class="pre">-VV</span></code></a> 與 <a class="reference internal" href="../library/sys.html#sys.version" title="sys.version"><code class="xref py py-data docutils literal notranslate"><span class="pre">sys.version</span></code></a> 是否包含「free-threading build」。新的 <a class="reference internal" href="../library/sys.html#sys._is_gil_enabled" title="sys._is_gil_enabled"><code class="xref py py-func docutils literal notranslate"><span class="pre">sys._is_gil_enabled()</span></code></a> 函式可用來檢查執行中的行程裡 GIL 是否真的被停用。</p>
+<p>可使用 <code class="docutils literal notranslate"><span class="pre">sysconfig.get_config_var(&quot;Py_GIL_DISABLED&quot;)</span></code> 設定變數來判斷該建置是否支援自由執行緒。若該變數設為 <code class="docutils literal notranslate"><span class="pre">1</span></code>，則該建置支援自由執行緒。這是在做出與建置設定相關的決策時所建議使用的機制。</p>
 </section>
 <section id="the-global-interpreter-lock-in-free-threaded-python">
-<h2>The global interpreter lock in free-threaded Python<a class="headerlink" href="#the-global-interpreter-lock-in-free-threaded-python" title="連結到這個標頭">¶</a></h2>
-<p>Free-threaded builds of CPython support optionally running with the GIL enabled
-at runtime using the environment variable <span class="target" id="index-1"></span><a class="reference internal" href="../using/cmdline.html#envvar-PYTHON_GIL"><code class="xref std std-envvar docutils literal notranslate"><span class="pre">PYTHON_GIL</span></code></a> or
-the command-line option <a class="reference internal" href="../using/cmdline.html#cmdoption-X"><code class="xref std std-option docutils literal notranslate"><span class="pre">-X</span> <span class="pre">gil</span></code></a>.</p>
-<p>The GIL may also automatically be enabled when importing a C-API extension
-module that is not explicitly marked as supporting free threading.  A warning
-will be printed in this case.</p>
-<p>In addition to individual package documentation, the following websites track
-the status of popular packages support for free threading:</p>
+<h2>自由執行緒 Python 中的全域直譯器鎖<a class="headerlink" href="#the-global-interpreter-lock-in-free-threaded-python" title="連結到這個標頭">¶</a></h2>
+<p>自由執行緒的 CPython 建置支援在 runtime 中，透過環境變數 <span class="target" id="index-7"></span><a class="reference internal" href="../using/cmdline.html#envvar-PYTHON_GIL"><code class="xref std std-envvar docutils literal notranslate"><span class="pre">PYTHON_GIL</span></code></a> 或命令列選項 <a class="reference internal" href="../using/cmdline.html#cmdoption-X"><code class="xref std std-option docutils literal notranslate"><span class="pre">-X</span> <span class="pre">gil</span></code></a> 選擇性地啟用 GIL。</p>
+<p>引入未明確標示為支援自由執行緒的 C-API 擴充模組時，GIL 也可能被自動啟用。此情況下會印出一則警告。</p>
+<p>除了各套件自己的文件之外，以下網站也追蹤了熱門套件對自由執行緒的支援狀態：</p>
 <ul class="simple">
 <li><p><a class="reference external" href="https://py-free-threading.github.io/tracking/">https://py-free-threading.github.io/tracking/</a></p></li>
 <li><p><a class="reference external" href="https://hugovk.github.io/free-threaded-wheels/">https://hugovk.github.io/free-threaded-wheels/</a></p></li>
@@ -284,188 +259,91 @@ the status of popular packages support for free threading:</p>
 </section>
 <section id="thread-safety">
 <h2>執行緒安全<a class="headerlink" href="#thread-safety" title="連結到這個標頭">¶</a></h2>
-<p>The free-threaded build of CPython aims to provide similar thread-safety
-behavior at the Python level to the default GIL-enabled build.  Built-in
-types like <a class="reference internal" href="../builtins/stdtypes.html#dict" title="dict"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>, <a class="reference internal" href="../builtins/stdtypes.html#list" title="list"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>, and <a class="reference internal" href="../builtins/stdtypes.html#set" title="set"><code class="xref py py-class docutils literal notranslate"><span class="pre">set</span></code></a> use internal locks
-to protect against concurrent modifications in ways that behave similarly to
-the GIL.  See <a class="reference internal" href="../builtins/threadsafety.html#threadsafety"><span class="std std-ref">執行緒安全保證</span></a> for the guarantees provided by built-in types.</p>
+<p>CPython 的自由執行緒建置旨在於 Python 層級提供與預設（啟用 GIL）建置相似的執行緒安全行為。內建型別如 <a class="reference internal" href="../builtins/stdtypes.html#dict" title="dict"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>、<a class="reference internal" href="../builtins/stdtypes.html#list" title="list"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a> 和 <a class="reference internal" href="../builtins/stdtypes.html#set" title="set"><code class="xref py py-class docutils literal notranslate"><span class="pre">set</span></code></a> 使用內部鎖來防止並行修改，其行為與 GIL 相似。關於內建型別所提供的保證，請參閱 <a class="reference internal" href="../builtins/threadsafety.html#threadsafety"><span class="std std-ref">執行緒安全保證</span></a>。</p>
 <div class="admonition note">
 <p class="admonition-title">備註</p>
-<p>It's recommended to use the <a class="reference internal" href="../library/threading.html#threading.Lock" title="threading.Lock"><code class="xref py py-class docutils literal notranslate"><span class="pre">threading.Lock</span></code></a> or other synchronization
-primitives instead of relying on the internal locks of built-in types, when
-possible.</p>
+<p>建議盡可能使用 <a class="reference internal" href="../library/threading.html#threading.Lock" title="threading.Lock"><code class="xref py py-class docutils literal notranslate"><span class="pre">threading.Lock</span></code></a> 或其他同步原語，而不是依賴內建型別的內部鎖。</p>
 </div>
 </section>
 <section id="known-limitations">
 <h2>已知限制<a class="headerlink" href="#known-limitations" title="連結到這個標頭">¶</a></h2>
-<p>This section describes known limitations of the free-threaded CPython build.</p>
+<p>本節說明自由執行緒 CPython 建置的已知限制。</p>
 <section id="immortalization">
 <h3>不滅化 (Immortalization)<a class="headerlink" href="#immortalization" title="連結到這個標頭">¶</a></h3>
-<p>In the free-threaded build, some objects are <a class="reference internal" href="../glossary.html#term-immortal"><span class="xref std std-term">immortal</span></a>.
-Immortal objects are not deallocated and have reference counts that are
-never modified.  This is done to avoid reference count contention that would
-prevent efficient multi-threaded scaling.</p>
-<p>As of the 3.14 release, immortalization is limited to:</p>
+<p>在自由執行緒建置中，部分物件是<a class="reference internal" href="../glossary.html#term-immortal"><span class="xref std std-term">不滅的</span></a>。不滅物件不會被釋放，其參照計數也永遠不會被修改。這樣做是為了避免參照計數的競爭 (contention)，否則會妨礙多執行緒的擴展性 (scaling)。</p>
+<p>截至 3.14 版本，不滅化僅限於：</p>
 <ul class="simple">
-<li><p>Code constants: numeric literals, string literals, and tuple literals
-composed of other constants.</p></li>
-<li><p>Strings interned by <a class="reference internal" href="../library/sys.html#sys.intern" title="sys.intern"><code class="xref py py-func docutils literal notranslate"><span class="pre">sys.intern()</span></code></a>.</p></li>
+<li><p>程式碼常數：數值字面值、字串字面值，以及由其他常數組成的 tuple 字面值。</p></li>
+<li><p>由 <a class="reference internal" href="../library/sys.html#sys.intern" title="sys.intern"><code class="xref py py-func docutils literal notranslate"><span class="pre">sys.intern()</span></code></a> 駐留 (intern) 的字串。</p></li>
 </ul>
 </section>
 <section id="frame-objects">
-<h3>Frame objects<a class="headerlink" href="#frame-objects" title="連結到這個標頭">¶</a></h3>
-<p>It is not safe to access <a class="reference internal" href="../reference/datamodel.html#frame.f_locals" title="frame.f_locals"><code class="xref py py-attr docutils literal notranslate"><span class="pre">frame.f_locals</span></code></a> from a <a class="reference internal" href="../reference/datamodel.html#frame-objects"><span class="std std-ref">frame</span></a>
-object if that frame is currently executing in another thread, and doing so may
-crash the interpreter.</p>
+<h3>Frame 物件<a class="headerlink" href="#frame-objects" title="連結到這個標頭">¶</a></h3>
+<p>若某個 <a class="reference internal" href="../reference/datamodel.html#frame-objects"><span class="std std-ref">frame</span></a> 物件目前正在另一個執行緒中執行，則從該物件存取 <a class="reference internal" href="../reference/datamodel.html#frame.f_locals" title="frame.f_locals"><code class="xref py py-attr docutils literal notranslate"><span class="pre">frame.f_locals</span></code></a> 並不安全，這樣做可能會使直譯器當機。</p>
 </section>
 <section id="iterators">
 <h3>疊代器<a class="headerlink" href="#iterators" title="連結到這個標頭">¶</a></h3>
-<p>It is generally not thread-safe to access the same iterator object from
-multiple threads concurrently, and threads may see duplicate or missing
-elements.</p>
+<p>同時從多個執行緒存取同一個疊代器物件通常不是執行緒安全的，執行緒可能會看到重複或遺漏的元素。</p>
 </section>
 <section id="single-threaded-performance">
 <h3>單執行緒效能<a class="headerlink" href="#single-threaded-performance" title="連結到這個標頭">¶</a></h3>
-<p>The free-threaded build has additional overhead when executing Python code
-compared to the default GIL-enabled build.  The amount of overhead depends
-on the workload and hardware.  On the pyperformance benchmark suite, the
-average overhead ranges from about 1% on macOS aarch64 to 8% on x86-64 Linux
-systems.</p>
+<p>與預設（啟用 GIL）的建置相比，自由執行緒建置在執行 Python 程式碼時有額外的開銷。開銷的多寡取決於工作負載與硬體。在 pyperformance 基準測試套件上，平均開銷從 macOS aarch64 上的約 1% 到 x86-64 Linux 系統上的 8% 不等。</p>
 </section>
 </section>
 <section id="behavioral-changes">
-<h2>Behavioral changes<a class="headerlink" href="#behavioral-changes" title="連結到這個標頭">¶</a></h2>
-<p>This section describes CPython behavioural changes with the free-threaded
-build.</p>
+<h2>行為變更<a class="headerlink" href="#behavioral-changes" title="連結到這個標頭">¶</a></h2>
+<p>本節說明自由執行緒建置中 CPython 的行為變更。</p>
 <section id="context-variables">
-<h3>Context variables<a class="headerlink" href="#context-variables" title="連結到這個標頭">¶</a></h3>
-<p>In the free-threaded build, the flag <a class="reference internal" href="../library/sys.html#sys.flags.thread_inherit_context" title="sys.flags.thread_inherit_context"><code class="xref py py-data docutils literal notranslate"><span class="pre">thread_inherit_context</span></code></a>
-is set to true by default which causes threads created with
-<a class="reference internal" href="../library/threading.html#threading.Thread" title="threading.Thread"><code class="xref py py-class docutils literal notranslate"><span class="pre">threading.Thread</span></code></a> to start with a copy of the
-<a class="reference internal" href="../library/contextvars.html#contextvars.Context" title="contextvars.Context"><code class="xref py py-class docutils literal notranslate"><span class="pre">Context()</span></code></a> of the caller of
-<a class="reference internal" href="../library/threading.html#threading.Thread.start" title="threading.Thread.start"><code class="xref py py-meth docutils literal notranslate"><span class="pre">start()</span></code></a>.  In the default GIL-enabled build, the flag
-defaults to false so threads start with an
-empty <a class="reference internal" href="../library/contextvars.html#contextvars.Context" title="contextvars.Context"><code class="xref py py-class docutils literal notranslate"><span class="pre">Context()</span></code></a>.</p>
+<h3>情境變數<a class="headerlink" href="#context-variables" title="連結到這個標頭">¶</a></h3>
+<p>在自由執行緒建置中，旗標 <a class="reference internal" href="../library/sys.html#sys.flags.thread_inherit_context" title="sys.flags.thread_inherit_context"><code class="xref py py-data docutils literal notranslate"><span class="pre">thread_inherit_context</span></code></a> 預設為 true，這使得以 <a class="reference internal" href="../library/threading.html#threading.Thread" title="threading.Thread"><code class="xref py py-class docutils literal notranslate"><span class="pre">threading.Thread</span></code></a> 建立的執行緒，會以 <a class="reference internal" href="../library/threading.html#threading.Thread.start" title="threading.Thread.start"><code class="xref py py-meth docutils literal notranslate"><span class="pre">start()</span></code></a> 呼叫者的 <a class="reference internal" href="../library/contextvars.html#contextvars.Context" title="contextvars.Context"><code class="xref py py-class docutils literal notranslate"><span class="pre">Context()</span></code></a> 副本開始。在預設（啟用 GIL）的建置中，該旗標預設為 false，因此執行緒會以空的 <a class="reference internal" href="../library/contextvars.html#contextvars.Context" title="contextvars.Context"><code class="xref py py-class docutils literal notranslate"><span class="pre">Context()</span></code></a> 開始。</p>
 </section>
 <section id="warning-filters">
-<h3>Warning filters<a class="headerlink" href="#warning-filters" title="連結到這個標頭">¶</a></h3>
-<p>In the free-threaded build, the flag <a class="reference internal" href="../library/sys.html#sys.flags.context_aware_warnings" title="sys.flags.context_aware_warnings"><code class="xref py py-data docutils literal notranslate"><span class="pre">context_aware_warnings</span></code></a>
-is set to true by default.  In the default GIL-enabled build, the flag defaults
-to false.  If the flag is true then the <a class="reference internal" href="../library/warnings.html#warnings.catch_warnings" title="warnings.catch_warnings"><code class="xref py py-class docutils literal notranslate"><span class="pre">warnings.catch_warnings</span></code></a>
-context manager uses a context variable for warning filters.  If the flag is
-false then <a class="reference internal" href="../library/warnings.html#warnings.catch_warnings" title="warnings.catch_warnings"><code class="xref py py-class docutils literal notranslate"><span class="pre">catch_warnings</span></code></a> modifies the global filters list,
-which is not thread-safe.  See the <a class="reference internal" href="../library/warnings.html#module-warnings" title="warnings: Issue warning messages and control their disposition."><code class="xref py py-mod docutils literal notranslate"><span class="pre">warnings</span></code></a> module for more details.</p>
+<h3>警告過濾器<a class="headerlink" href="#warning-filters" title="連結到這個標頭">¶</a></h3>
+<p>在自由執行緒建置中，旗標 <a class="reference internal" href="../library/sys.html#sys.flags.context_aware_warnings" title="sys.flags.context_aware_warnings"><code class="xref py py-data docutils literal notranslate"><span class="pre">context_aware_warnings</span></code></a> 預設為 true。在預設（啟用 GIL）的建置中，該旗標預設為 false。若旗標為 true，<a class="reference internal" href="../library/warnings.html#warnings.catch_warnings" title="warnings.catch_warnings"><code class="xref py py-class docutils literal notranslate"><span class="pre">warnings.catch_warnings</span></code></a> 情境管理器會使用情境變數來儲存警告過濾器。若旗標為 false，<a class="reference internal" href="../library/warnings.html#warnings.catch_warnings" title="warnings.catch_warnings"><code class="xref py py-class docutils literal notranslate"><span class="pre">catch_warnings</span></code></a> 會修改全域過濾器串列，而這不是執行緒安全的。更多細節請參閱 <a class="reference internal" href="../library/warnings.html#module-warnings" title="warnings: Issue warning messages and control their disposition."><code class="xref py py-mod docutils literal notranslate"><span class="pre">warnings</span></code></a> 模組。</p>
 </section>
 <section id="increased-memory-usage">
-<h3>Increased memory usage<a class="headerlink" href="#increased-memory-usage" title="連結到這個標頭">¶</a></h3>
-<p>The free-threaded build will typically use more memory compared to the default
-build.  There are multiple reasons for this, mostly due to design decisions.</p>
+<h3>記憶體用量增加<a class="headerlink" href="#increased-memory-usage" title="連結到這個標頭">¶</a></h3>
+<p>與預設建置相比，自由執行緒建置通常會使用更多記憶體。原因有多種，主要來自設計上的取捨。</p>
 <section id="all-interned-strings-are-immortal">
-<h4>All interned strings are immortal<a class="headerlink" href="#all-interned-strings-are-immortal" title="連結到這個標頭">¶</a></h4>
-<p>For modern Python versions (since version 2.3), interning a string (e.g. with
-<a class="reference internal" href="../library/sys.html#sys.intern" title="sys.intern"><code class="xref py py-func docutils literal notranslate"><span class="pre">sys.intern()</span></code></a>) does not cause it to become immortal.  Instead, if the last
-reference to that string disappears, it will be removed from the interned
-string table.  This is not the case for the free-threaded build and any interned
-string will become immortal, surviving until interpreter shutdown.</p>
+<h4>所有被駐留的字串都是不滅的<a class="headerlink" href="#all-interned-strings-are-immortal" title="連結到這個標頭">¶</a></h4>
+<p>對於現代的 Python 版本（自 2.3 版起），駐留一個字串（例如透過 <a class="reference internal" href="../library/sys.html#sys.intern" title="sys.intern"><code class="xref py py-func docutils literal notranslate"><span class="pre">sys.intern()</span></code></a>）並不會使其成為不滅的。相反地，若指向該字串的最後一個參照消失，它就會從駐留字串表中移除。自由執行緒建置並非如此：任何被駐留的字串都會變成不滅的，並一直存活到直譯器關閉。</p>
 </section>
 <section id="non-gc-objects-have-a-larger-object-header">
-<h4>Non-GC objects have a larger object header<a class="headerlink" href="#non-gc-objects-have-a-larger-object-header" title="連結到這個標頭">¶</a></h4>
-<p>The free-threaded build uses a different <a class="reference internal" href="../c-api/structures.html#c.PyObject" title="PyObject"><code class="xref c c-type docutils literal notranslate"><span class="pre">PyObject</span></code></a> structure.  Instead
-of having the GC related information allocated before the <a class="reference internal" href="../c-api/structures.html#c.PyObject" title="PyObject"><code class="xref c c-type docutils literal notranslate"><span class="pre">PyObject</span></code></a>
-structure, like in the default build, the GC related info is part of the normal
-object header.  For example, on the AMD64 platform, <code class="docutils literal notranslate"><span class="pre">None</span></code> uses 32 bytes on
-the free-threaded build vs 16 bytes for the default build.  GC objects (such as
-dicts and lists) are the same size for both builds since the free-threaded
-build does not use additional space for the GC info.</p>
+<h4>非 GC 物件有較大的物件標頭<a class="headerlink" href="#non-gc-objects-have-a-larger-object-header" title="連結到這個標頭">¶</a></h4>
+<p>自由執行緒建置使用不同的 <a class="reference internal" href="../c-api/structures.html#c.PyObject" title="PyObject"><code class="xref c c-type docutils literal notranslate"><span class="pre">PyObject</span></code></a> 結構。與預設建置中將 GC 相關資訊配置於 <a class="reference internal" href="../c-api/structures.html#c.PyObject" title="PyObject"><code class="xref c c-type docutils literal notranslate"><span class="pre">PyObject</span></code></a> 結構之前不同，自由執行緒建置中的 GC 相關資訊是一般物件標頭的一部分。例如在 AMD64 平台上，<code class="docutils literal notranslate"><span class="pre">None</span></code> 在自由執行緒建置中使用 32 位元組，而在預設建置中是 16 位元組。GC 物件（例如 dict 和 list）在兩種建置中的大小相同，因為自由執行緒建置不會為 GC 資訊使用額外的空間。</p>
 </section>
 <section id="qsbr-can-delay-freeing-of-memory">
-<h4>QSBR can delay freeing of memory<a class="headerlink" href="#qsbr-can-delay-freeing-of-memory" title="連結到這個標頭">¶</a></h4>
-<p>In order to safely implement lock-free data structures, a safe memory
-reclamation (SMR) scheme is used, known as quiescent state-based reclamation
-(QSBR).  This means that the memory backing data structures allowing lock-free
-access will use QSBR, which defers the free operation, rather than immediately
-freeing the memory.  Two examples of these data structures are the list object
-and the dictionary keys object.  See <code class="docutils literal notranslate"><span class="pre">InternalDocs/qsbr.md</span></code> in the CPython
-source tree for more details on how QSBR is implemented.  Running
-<a class="reference internal" href="../library/gc.html#gc.collect" title="gc.collect"><code class="xref py py-func docutils literal notranslate"><span class="pre">gc.collect()</span></code></a> should cause all memory being held by QSBR to be actually
-freed.  Note that even when QSBR frees the memory, the underlying memory
-allocator may not immediately return that memory to the OS and so the resident
-set size (RSS) of the process might not decrease.</p>
+<h4>QSBR 可能延遲記憶體的釋放<a class="headerlink" href="#qsbr-can-delay-freeing-of-memory" title="連結到這個標頭">¶</a></h4>
+<p>為了安全地實作無鎖 (lock-free) 資料結構，會使用一種稱為基於靜止狀態的回收 (quiescent state-based reclamation, QSBR) 的安全記憶體回收 (safe memory reclamation, SMR) 機制。這表示支援無鎖存取的資料結構所使用的記憶體會採用 QSBR，它會延後釋放操作，而不是立即釋放記憶體。這類資料結構的兩個例子是 list 物件與字典鍵 (dictionary keys) 物件。關於 QSBR 如何實作的更多細節，請參閱 CPython 原始碼樹中的 <code class="docutils literal notranslate"><span class="pre">InternalDocs/qsbr.md</span></code>。執行 <a class="reference internal" href="../library/gc.html#gc.collect" title="gc.collect"><code class="xref py py-func docutils literal notranslate"><span class="pre">gc.collect()</span></code></a> 應該會使 QSBR 持有的所有記憶體被實際釋放。請注意，即使 QSBR 已釋放記憶體，底層的記憶體配置器也不一定會立即將該記憶體歸還給作業系統，因此行程的常駐集大小 (resident set size, RSS) 可能不會減少。</p>
 </section>
 <section id="mimalloc-allocator-vs-pymalloc">
-<h4>mimalloc allocator vs pymalloc<a class="headerlink" href="#mimalloc-allocator-vs-pymalloc" title="連結到這個標頭">¶</a></h4>
-<p>The default build will normally use the &quot;pymalloc&quot; memory allocator for small
-allocations (512 bytes or smaller).  The free-threaded build does not use
-pymalloc and allocates all Python objects using the &quot;mimalloc&quot; allocator.  The
-pymalloc allocator has the following properties that help keep memory usage
-low: small per-allocated-block overhead, effective memory fragmentation
-prevention, and quick return of free memory to the operating system.  The
-mimalloc allocator does quite well in these respects as well but can have some
-more overhead.</p>
-<p>In the free-threaded build, mimalloc manages memory in a number of separate
-heaps (currently four).  For example, all GC supporting objects are allocated
-from their own heap.  Using separate heaps means that free memory in one heap
-cannot be used for an allocation that uses another heap.  Also, some heaps are
-configured to use QSBR (quiescent-state based reclamation) when freeing the
-memory that backs up the heap (known as &quot;pages&quot; in mimalloc terminology).  The
-use of QSBR creates a delay between all memory blocks for a page being freed
-and the memory page being released, either for new allocations or back to the
-OS.</p>
-<p>The mimalloc allocator also defers returning freed memory back to the OS.  You
-can reduce that delay by setting the environment variable
-<code class="xref std std-envvar docutils literal notranslate"><span class="pre">MIMALLOC_PURGE_DELAY</span></code> to <code class="docutils literal notranslate"><span class="pre">0</span></code>.  Note that this will likely reduce
-the performance of the allocator.</p>
+<h4>mimalloc 配置器與 pymalloc<a class="headerlink" href="#mimalloc-allocator-vs-pymalloc" title="連結到這個標頭">¶</a></h4>
+<p>預設建置通常會對小型配置（512 位元組或更小）使用「pymalloc」記憶體配置器。自由執行緒建置不使用 pymalloc，而是以「mimalloc」配置器配置所有 Python 物件。pymalloc 配置器具有以下有助於維持低記憶體用量的特性：每個配置區塊的額外開銷小、能有效防止記憶體碎片化，以及能快速將空閒記憶體歸還給作業系統。mimalloc 配置器在這些方面也表現得相當不錯，但可能有稍多的額外開銷。</p>
+<p>在自由執行緒建置中，mimalloc 將記憶體管理於數個獨立的堆積 (heap) 中（目前為四個）。例如，所有支援 GC 的物件都從各自專屬的堆積中配置。使用獨立堆積意味著某個堆積中的空閒記憶體無法用於使用另一個堆積的配置。此外，部分堆積在釋放支撐該堆積的記憶體（在 mimalloc 術語中稱為「分頁 (pages)」）時，會設定為使用 QSBR（基於靜止狀態的回收）。使用 QSBR 會造成延遲：一個分頁的所有記憶體區塊被釋放之後，到該記憶體分頁被釋放（無論是供新的配置使用，或是歸還給作業系統）之間會有一段延遲。</p>
+<p>mimalloc 配置器同樣會延後將已釋放的記憶體歸還給作業系統。你可以將環境變數 <code class="xref std std-envvar docutils literal notranslate"><span class="pre">MIMALLOC_PURGE_DELAY</span></code> 設為 <code class="docutils literal notranslate"><span class="pre">0</span></code> 來減少該延遲。請注意，這很可能會降低配置器的效能。</p>
 </section>
 <section id="free-threaded-reference-counting-can-cause-objects-to-live-longer">
-<h4>Free-threaded reference counting can cause objects to live longer<a class="headerlink" href="#free-threaded-reference-counting-can-cause-objects-to-live-longer" title="連結到這個標頭">¶</a></h4>
-<p>In the default build, when an object's reference count reaches zero, it is
-normally deallocated.  The free-threaded build uses &quot;biased reference
-counting&quot;, with a fast-path for objects &quot;owned&quot; by the current thread and a
-slow path for other objects.  See <span class="target" id="index-2"></span><a class="pep reference external" href="https://peps.python.org/pep-0703/"><strong>PEP 703</strong></a> for additional details.  Any time
-an object's reference count ends up in a &quot;queued&quot; state, deallocation can be
-deferred.  The queued state is cleared from the &quot;eval breaker&quot; section of the
-bytecode evaluator.</p>
-<p>The free-threaded build also allows a different mode of reference counting,
-known as &quot;deferred reference counting&quot;.  This mode is enabled by setting a flag
-on a per-object basis.  Deferred reference counting is enabled for the
-following types:</p>
+<h4>自由執行緒的參照計數可能使物件存活更久<a class="headerlink" href="#free-threaded-reference-counting-can-cause-objects-to-live-longer" title="連結到這個標頭">¶</a></h4>
+<p>在預設建置中，當物件的參照計數降為零時，通常會被釋放。自由執行緒建置使用「偏向參照計數 (biased reference counting)」，對由目前執行緒「擁有」的物件走快速路徑，對其他物件則走慢速路徑。更多細節請參閱 <span class="target" id="index-8"></span><a class="pep reference external" href="https://peps.python.org/pep-0703/"><strong>PEP 703</strong></a>。每當物件的參照計數處於「已佇列 (queued)」狀態時，釋放操作就可能被延後。已佇列狀態會在位元組碼求值器的「eval breaker」區段中被清除。</p>
+<p>自由執行緒建置也允許另一種參照計數模式，稱為「延遲參照計數 (deferred reference counting)」。此模式透過在每個物件上設定旗標來啟用。延遲參照計數會對以下型別啟用：</p>
 <ul class="simple">
-<li><p>module objects</p></li>
-<li><p>module top-level functions</p></li>
-<li><p>class methods defined in the class scope</p></li>
-<li><p>descriptor objects</p></li>
-<li><p>thread-local objects, created by <a class="reference internal" href="../library/threading.html#threading.local" title="threading.local"><code class="xref py py-class docutils literal notranslate"><span class="pre">threading.local</span></code></a></p></li>
+<li><p>模組物件</p></li>
+<li><p>模組的頂層函式</p></li>
+<li><p>在類別作用域中定義的類別方法</p></li>
+<li><p>描述器物件</p></li>
+<li><p>由 <a class="reference internal" href="../library/threading.html#threading.local" title="threading.local"><code class="xref py py-class docutils literal notranslate"><span class="pre">threading.local</span></code></a> 建立的執行緒局部物件</p></li>
 </ul>
-<p>When deferred reference counting is enabled, references from Python function
-stacks are not added to the reference count.  This scheme reduces the overhead
-of reference counting, especially for objects used from multiple threads.
-Because the stack references are not counted, objects with deferred reference
-counting are not immediately freed when their internal reference count goes to
-zero.  Instead, they are examined by the next GC run and, if no stack
-references to them are found, they are freed.  This means these objects are
-freed by the GC and not when their reference count goes to zero, as is typical.</p>
+<p>啟用延遲參照計數時，來自 Python 函式堆疊的參照不會被加入參照計數。此機制降低了參照計數的開銷，特別是對於被多個執行緒使用的物件。由於堆疊參照不被計入，使用延遲參照計數的物件在其內部參照計數降為零時不會立即被釋放。相反地，它們會在下一次 GC 執行時被檢查，若找不到指向它們的堆疊參照，才會被釋放。這表示這些物件是由 GC 釋放，而不是像一般情況那樣在參照計數降為零時釋放。</p>
 </section>
 <section id="per-thread-reference-counting-can-delay-freeing-objects">
-<h4>Per-thread reference counting can delay freeing objects<a class="headerlink" href="#per-thread-reference-counting-can-delay-freeing-objects" title="連結到這個標頭">¶</a></h4>
-<p>To avoid contention on the reference count fields of frequently shared
-objects, the free-threaded build also uses &quot;per-thread reference counting&quot;
-for a few selected object types.  Rather than updating a single shared
-reference count, each thread maintains its own local reference count array,
-indexed by a unique id assigned to the object.  The true reference count is
-only computed by summing the per-thread counts when the object's local
-count drops to zero.  Per-thread reference counting is currently used for:</p>
+<h4>執行緒各自的參照計數可能延遲物件的釋放<a class="headerlink" href="#per-thread-reference-counting-can-delay-freeing-objects" title="連結到這個標頭">¶</a></h4>
+<p>為避免經常被共享的物件的參照計數欄位發生競爭，自由執行緒建置也對少數選定的物件型別使用「執行緒各自的參照計數 (per-thread reference counting)」。每個執行緒不是更新單一共享的參照計數，而是維護自己的區域參照計數陣列，並以指派給該物件的唯一 id 作為索引。只有當物件的區域計數降為零時，才會加總各執行緒的計數來算出真正的參照計數。目前使用此機制的有：</p>
 <ul class="simple">
-<li><p>heap type objects (classes created in Python)</p></li>
-<li><p>code objects</p></li>
-<li><p>the <code class="docutils literal notranslate"><span class="pre">__dict__</span></code> of module objects</p></li>
+<li><p>堆積型別物件（在 Python 中建立的類別）</p></li>
+<li><p>程式碼物件</p></li>
+<li><p>模組物件的 <code class="docutils literal notranslate"><span class="pre">__dict__</span></code></p></li>
 </ul>
-<p>Because the per-thread counts must be merged back to the object before it
-can be deallocated, objects using per-thread reference counting are
-typically freed later than they would be in the default build.  In
-particular, such an object is usually not freed until the thread that
-referenced it reaches a safe point (for example, in the &quot;eval breaker&quot;
-section of the bytecode evaluator) or exits.  Running <a class="reference internal" href="../library/gc.html#gc.collect" title="gc.collect"><code class="xref py py-func docutils literal notranslate"><span class="pre">gc.collect()</span></code></a>
-will merge the per-thread counts and allow these objects to be freed.</p>
+<p>由於在物件被釋放之前，必須先將各執行緒的計數合併回該物件，使用此機制的物件通常會比在預設建置中更晚被釋放。尤其是，這類物件通常要等到參照它的執行緒到達安全點（例如在位元組碼求值器的「eval breaker」區段中）或結束後才會被釋放。執行 <a class="reference internal" href="../library/gc.html#gc.collect" title="gc.collect"><code class="xref py py-func docutils literal notranslate"><span class="pre">gc.collect()</span></code></a> 會合併各執行緒的計數，並讓這些物件得以被釋放。</p>
 </section>
 </section>
 </section>
@@ -483,26 +361,26 @@ will merge the per-thread counts and allow these objects to be freed.</p>
     <ul>
 <li><a class="reference internal" href="#">Python 自由執行緒的支援</a><ul>
 <li><a class="reference internal" href="#installation">安裝</a></li>
-<li><a class="reference internal" href="#identifying-free-threaded-python">Identifying free-threaded Python</a></li>
-<li><a class="reference internal" href="#the-global-interpreter-lock-in-free-threaded-python">The global interpreter lock in free-threaded Python</a></li>
+<li><a class="reference internal" href="#identifying-free-threaded-python">辨識自由執行緒的 Python</a></li>
+<li><a class="reference internal" href="#the-global-interpreter-lock-in-free-threaded-python">自由執行緒 Python 中的全域直譯器鎖</a></li>
 <li><a class="reference internal" href="#thread-safety">執行緒安全</a></li>
 <li><a class="reference internal" href="#known-limitations">已知限制</a><ul>
 <li><a class="reference internal" href="#immortalization">不滅化 (Immortalization)</a></li>
-<li><a class="reference internal" href="#frame-objects">Frame objects</a></li>
+<li><a class="reference internal" href="#frame-objects">Frame 物件</a></li>
 <li><a class="reference internal" href="#iterators">疊代器</a></li>
 <li><a class="reference internal" href="#single-threaded-performance">單執行緒效能</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#behavioral-changes">Behavioral changes</a><ul>
-<li><a class="reference internal" href="#context-variables">Context variables</a></li>
-<li><a class="reference internal" href="#warning-filters">Warning filters</a></li>
-<li><a class="reference internal" href="#increased-memory-usage">Increased memory usage</a><ul>
-<li><a class="reference internal" href="#all-interned-strings-are-immortal">All interned strings are immortal</a></li>
-<li><a class="reference internal" href="#non-gc-objects-have-a-larger-object-header">Non-GC objects have a larger object header</a></li>
-<li><a class="reference internal" href="#qsbr-can-delay-freeing-of-memory">QSBR can delay freeing of memory</a></li>
-<li><a class="reference internal" href="#mimalloc-allocator-vs-pymalloc">mimalloc allocator vs pymalloc</a></li>
-<li><a class="reference internal" href="#free-threaded-reference-counting-can-cause-objects-to-live-longer">Free-threaded reference counting can cause objects to live longer</a></li>
-<li><a class="reference internal" href="#per-thread-reference-counting-can-delay-freeing-objects">Per-thread reference counting can delay freeing objects</a></li>
+<li><a class="reference internal" href="#behavioral-changes">行為變更</a><ul>
+<li><a class="reference internal" href="#context-variables">情境變數</a></li>
+<li><a class="reference internal" href="#warning-filters">警告過濾器</a></li>
+<li><a class="reference internal" href="#increased-memory-usage">記憶體用量增加</a><ul>
+<li><a class="reference internal" href="#all-interned-strings-are-immortal">所有被駐留的字串都是不滅的</a></li>
+<li><a class="reference internal" href="#non-gc-objects-have-a-larger-object-header">非 GC 物件有較大的物件標頭</a></li>
+<li><a class="reference internal" href="#qsbr-can-delay-freeing-of-memory">QSBR 可能延遲記憶體的釋放</a></li>
+<li><a class="reference internal" href="#mimalloc-allocator-vs-pymalloc">mimalloc 配置器與 pymalloc</a></li>
+<li><a class="reference internal" href="#free-threaded-reference-counting-can-cause-objects-to-live-longer">自由執行緒的參照計數可能使物件存活更久</a></li>
+<li><a class="reference internal" href="#per-thread-reference-counting-can-delay-freeing-objects">執行緒各自的參照計數可能延遲物件的釋放</a></li>
 </ul>
 </li>
 </ul>
@@ -515,12 +393,12 @@ will merge the per-thread counts and allow these objects to be freed.</p>
   <div>
     <h4>上個主題</h4>
     <p class="topless"><a href="mro.html"
-                          title="上一章">Python 2.3 方法解析順序</a></p>
+                          title="上一章">The Python 2.3 method resolution order</a></p>
   </div>
   <div>
     <h4>下個主題</h4>
     <p class="topless"><a href="free-threading-extensions.html"
-                          title="下一章">支援自由執行緒的 C API 擴充</a></p>
+                          title="下一章">C API extension support for free threading</a></p>
   </div>
   <script>
     document.addEventListener('DOMContentLoaded', () => {
@@ -572,10 +450,10 @@ will merge the per-thread counts and allow these objects to be freed.</p>
           <a href="../py-modindex.html" title="Python 模組索引"
              >模組</a> |</li>
         <li class="right" >
-          <a href="free-threading-extensions.html" title="支援自由執行緒的 C API 擴充"
+          <a href="free-threading-extensions.html" title="C API extension support for free threading"
              >下一頁</a> |</li>
         <li class="right" >
-          <a href="mro.html" title="Python 2.3 方法解析順序"
+          <a href="mro.html" title="The Python 2.3 method resolution order"
              >上一頁</a> |</li>
 
           <li class="root-icon"><img src="../_static/py.svg" alt="Python logo" style="vertical-align: middle; margin-top: -1px"></li>
@@ -588,10 +466,10 @@ will merge the per-thread counts and allow these objects to be freed.</p>
               
           </li>
     <li id="cpython-language-and-version">
-      <a href="../index.html">3.15.2 documentation</a> &#187;
+      <a href="../index.html">3.15.3 documentation</a> &#187;
     </li>
 
-          <li class="nav-item nav-item-1"><a href="index.html" >Python 如何達成任務</a> &#187;</li>
+          <li class="nav-item nav-item-1"><a href="index.html" >Topic guides</a> &#187;</li>
         <li class="nav-item nav-item-this"><a href="">Python 自由執行緒的支援</a></li>
                 <li class="right">
                     
@@ -633,7 +511,7 @@ will merge the per-thread counts and allow these objects to be freed.</p>
 <a href="https://www.python.org/psf/donations/">敬請捐贈。</a>
 <br>
     <br>
-      最後更新於 12月 07, 2026 (11:46 UTC)。
+      最後更新於 12月 14, 2026 (06:39 UTC)。
     
       <a href="/bugs.html">發現 bug</a>？
     
