@@ -115,6 +115,7 @@
 <li><a class="reference internal" href="#notes">註解</a><ul>
 <li><a class="reference internal" href="#timeout-behavior">Timeout Behavior</a></li>
 <li><a class="reference internal" href="#converting-an-argument-sequence-to-a-string-on-windows">Converting an argument sequence to a string on Windows</a></li>
+<li><a class="reference internal" href="#hiding-the-window-of-a-child-process-on-windows">Hiding the window of a child process on Windows</a></li>
 <li><a class="reference internal" href="#disable-use-of-posix-spawn">停用 <code class="docutils literal notranslate"><span class="pre">posix_spawn()</span></code></a></li>
 </ul>
 </li>
@@ -246,7 +247,7 @@ replace several older modules and functions:</p>
 modules and functions can be found in the following sections.</p>
 <div class="admonition seealso">
 <p class="admonition-title">也參考</p>
-<p><span class="target" id="index-5"></span><a class="pep reference external" href="https://peps.python.org/pep-0324/"><strong>PEP 324</strong></a> -- 提議 subprocess 模組的 PEP</p>
+<p><span class="target" id="index-6"></span><a class="pep reference external" href="https://peps.python.org/pep-0324/"><strong>PEP 324</strong></a> -- 提議 subprocess 模組的 PEP</p>
 </div>
 <div class="availability docutils container">
 <p><a class="reference internal" href="intro.html#availability"><span class="std std-ref">可用性</span></a>: not Android, not iOS, not WASI.</p>
@@ -294,7 +295,7 @@ and the <em>stdin</em> argument may not be used as well.</p>
 exception hold the arguments, the exit code, and stdout and stderr if they
 were captured.</p>
 <p>If <em>encoding</em> or <em>errors</em> are specified, or <em>text</em> is true,
-file objects for stdin, stdout and stderr are opened in text mode using the
+file objects for stdin, stdout and stderr pipes are opened in text mode using the
 specified <em>encoding</em> and <em>errors</em> or the <a class="reference internal" href="io.html#io.TextIOWrapper" title="io.TextIOWrapper"><code class="xref py py-class docutils literal notranslate"><span class="pre">io.TextIOWrapper</span></code></a> default.
 The <em>universal_newlines</em> argument is equivalent  to <em>text</em> and is provided
 for backwards compatibility. By default, file objects are opened in binary mode.</p>
@@ -303,7 +304,12 @@ variables for the new process; these are used instead of the default
 behavior of inheriting the current process' environment. It is passed
 directly to <a class="reference internal" href="#subprocess.Popen" title="subprocess.Popen"><code class="xref py py-class docutils literal notranslate"><span class="pre">Popen</span></code></a>. This mapping can be str to str on any platform
 or bytes to bytes on POSIX platforms much like <a class="reference internal" href="os.html#os.environ" title="os.environ"><code class="xref py py-data docutils literal notranslate"><span class="pre">os.environ</span></code></a> or
-<a class="reference internal" href="os.html#os.environb" title="os.environb"><code class="xref py py-data docutils literal notranslate"><span class="pre">os.environb</span></code></a>.</p>
+<a class="reference internal" href="os.html#os.environb" title="os.environb"><code class="xref py py-data docutils literal notranslate"><span class="pre">os.environb</span></code></a>.
+It should provide all variables needed by the program;
+on Windows, many programs need
+<code class="xref std std-envvar docutils literal notranslate"><span class="pre">SystemRoot</span></code> and <code class="xref std std-envvar docutils literal notranslate"><span class="pre">SystemDrive</span></code>.
+To change only some variables, it is simpler to start
+from a copy of <a class="reference internal" href="os.html#os.environ" title="os.environ"><code class="xref py py-data docutils literal notranslate"><span class="pre">os.environ</span></code></a>.</p>
 <p>範例：</p>
 <div class="highlight-python3 notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">([</span><span class="s2">"ls"</span><span class="p">,</span> <span class="s2">"-l"</span><span class="p">])</span>  <span class="c1"># 不捕捉輸出</span>
 <span class="go">CompletedProcess(args=['ls', '-l'], returncode=0)</span>
@@ -529,7 +535,11 @@ preferred, as it allows the module to take care of any required escaping
 and quoting of arguments (e.g. to permit spaces in file names). If passing
 a single string, either <em>shell</em> must be <a class="reference internal" href="../builtins/constants.html#True" title="True"><code class="xref py py-const docutils literal notranslate"><span class="pre">True</span></code></a> (see below) or else
 the string must simply name the program to be executed without specifying
-any arguments.</p>
+any arguments (on POSIX).
+If <em>shell</em> is <a class="reference internal" href="../builtins/constants.html#True" title="True"><code class="xref py py-const docutils literal notranslate"><span class="pre">True</span></code></a>, <em>args</em> should be a string.
+On POSIX, if it is a sequence, only its first item is the command run by the shell,
+and the other items become arguments of the shell itself
+(see <a class="reference internal" href="#subprocess.Popen" title="subprocess.Popen"><code class="xref py py-class docutils literal notranslate"><span class="pre">Popen</span></code></a> for details).</p>
 <p><em>stdin</em>, <em>stdout</em> and <em>stderr</em> specify the executed program's standard input,
 standard output and standard error file handles, respectively.  Valid values
 are <code class="docutils literal notranslate"><span class="pre">None</span></code>, <a class="reference internal" href="#subprocess.PIPE" title="subprocess.PIPE"><code class="xref py py-data docutils literal notranslate"><span class="pre">PIPE</span></code></a>, <a class="reference internal" href="#subprocess.DEVNULL" title="subprocess.DEVNULL"><code class="xref py py-data docutils literal notranslate"><span class="pre">DEVNULL</span></code></a>, an existing file descriptor (a
@@ -552,6 +562,9 @@ information see the documentation of the <a class="reference internal" href="io.
 when the <em>newline</em> argument to its constructor is <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p>
 <p>If text mode is not used, <em>stdin</em>, <em>stdout</em> and <em>stderr</em> will be opened as
 binary streams. No encoding or line ending conversion is performed.</p>
+<p>These options only affect the streams created for <a class="reference internal" href="#subprocess.PIPE" title="subprocess.PIPE"><code class="xref py py-data docutils literal notranslate"><span class="pre">PIPE</span></code></a>.
+An existing file object or file descriptor is used by the child process
+directly, without any conversion.</p>
 <div class="versionchanged">
 <p><span class="versionmodified changed">在 3.6 版的變更: </span>新增 <em>encoding</em> 與 <em>errors</em> 參數。</p>
 </div>
@@ -716,7 +729,12 @@ by <em>args</em> as the command name, which can then be different from the progr
 actually executed.  On POSIX, the <em>args</em> name
 becomes the display name for the executable in utilities such as
 <strong class="program">ps</strong>.  If <code class="docutils literal notranslate"><span class="pre">shell=True</span></code>, on POSIX the <em>executable</em> argument
-specifies a replacement shell for the default <code class="file docutils literal notranslate"><span class="pre">/bin/sh</span></code>.</p>
+specifies a replacement shell for the default <code class="file docutils literal notranslate"><span class="pre">/bin/sh</span></code>.
+On Windows, it replaces the shell specified by <span class="target" id="index-4"></span><code class="xref std std-envvar docutils literal notranslate"><span class="pre">COMSPEC</span></code>
+and is run with the <code class="docutils literal notranslate"><span class="pre">/c</span></code> option,
+so it must accept the same command line as <strong class="program">cmd.exe</strong>.
+To run a command with a different shell, such as <strong class="program">bash</strong>,
+pass <code class="docutils literal notranslate"><span class="pre">[shell,</span> <span class="pre">'-c',</span> <span class="pre">command]</span></code> with <code class="docutils literal notranslate"><span class="pre">shell=False</span></code>.</p>
 <div class="versionchanged">
 <p><span class="versionmodified changed">在 3.6 版的變更: </span><em>executable</em> parameter accepts a <a class="reference internal" href="../glossary.html#term-path-like-object"><span class="xref std std-term">path-like object</span></a> on POSIX.</p>
 </div>
@@ -735,7 +753,10 @@ longer works.</p>
 standard output and standard error file handles, respectively.  Valid values
 are <code class="docutils literal notranslate"><span class="pre">None</span></code>, <a class="reference internal" href="#subprocess.PIPE" title="subprocess.PIPE"><code class="xref py py-data docutils literal notranslate"><span class="pre">PIPE</span></code></a>, <a class="reference internal" href="#subprocess.DEVNULL" title="subprocess.DEVNULL"><code class="xref py py-data docutils literal notranslate"><span class="pre">DEVNULL</span></code></a>, an existing file descriptor (a
 positive integer), and an existing <a class="reference internal" href="../glossary.html#term-file-object"><span class="xref std std-term">file object</span></a> with a valid file
-descriptor.  With the default settings of <code class="docutils literal notranslate"><span class="pre">None</span></code>, no redirection will
+descriptor.
+The child process uses only the file descriptor,
+bypassing the buffering, encoding or compression of the file object.
+With the default settings of <code class="docutils literal notranslate"><span class="pre">None</span></code>, no redirection will
 occur.  <a class="reference internal" href="#subprocess.PIPE" title="subprocess.PIPE"><code class="xref py py-data docutils literal notranslate"><span class="pre">PIPE</span></code></a> indicates that a new pipe to the child should be
 created.  <a class="reference internal" href="#subprocess.DEVNULL" title="subprocess.DEVNULL"><code class="xref py py-data docutils literal notranslate"><span class="pre">DEVNULL</span></code></a> indicates that the special file <a class="reference internal" href="os.html#os.devnull" title="os.devnull"><code class="xref py py-data docutils literal notranslate"><span class="pre">os.devnull</span></code></a>
 will be used.  Additionally, <em>stderr</em> can be <a class="reference internal" href="#subprocess.STDOUT" title="subprocess.STDOUT"><code class="xref py py-data docutils literal notranslate"><span class="pre">STDOUT</span></code></a>, which indicates
@@ -789,7 +810,9 @@ between the parent and child.  Providing any <em>pass_fds</em> forces
 <em>cwd</em> before executing the child.  <em>cwd</em> can be a string, bytes or
 <a class="reference internal" href="../glossary.html#term-path-like-object"><span class="xref std std-term">path-like</span></a> object.  On POSIX, the function
 looks for <em>executable</em> (or for the first item in <em>args</em>) relative to <em>cwd</em>
-if the executable path is a relative path.</p>
+if the executable path is a relative path.
+With <code class="docutils literal notranslate"><span class="pre">shell=False</span></code>, the <code class="docutils literal notranslate"><span class="pre">PWD</span></code> environment variable is not updated;
+if the program needs it, set it in <em>env</em>.</p>
 <div class="versionchanged">
 <p><span class="versionmodified changed">在 3.6 版的變更: </span><em>cwd</em> 參數在 POSIX 上接受 <a class="reference internal" href="../glossary.html#term-path-like-object"><span class="xref std std-term">path-like object</span></a>。</p>
 </div>
@@ -799,9 +822,11 @@ if the executable path is a relative path.</p>
 <div class="versionchanged">
 <p><span class="versionmodified changed">在 3.8 版的變更: </span><em>cwd</em> 參數在 Windows 上接受 bytes 物件。</p>
 </div>
-<p>If <em>restore_signals</em> is true (the default) all signals that Python has set to
-SIG_IGN are restored to SIG_DFL in the child process before the exec.
+<p>If <em>restore_signals</em> is true (the default) the signals that the Python
+interpreter itself sets to SIG_IGN at startup are restored to SIG_DFL
+in the child process before the exec.
 Currently this includes the SIGPIPE, SIGXFZ and SIGXFSZ signals.
+Other signals that the program has set to SIG_IGN stay ignored in the child.
 (POSIX only)</p>
 <div class="versionchanged">
 <p><span class="versionmodified changed">在 3.2 版的變更: </span>新增 <em>restore_signals</em>。</p>
@@ -851,9 +876,13 @@ the value in <code class="docutils literal notranslate"><span class="pre">pw_uid
 be passed verbatim. (POSIX only)</p>
 <div class="admonition note">
 <p class="admonition-title">備註</p>
-<p>Specifying <em>user</em> will not drop existing supplementary group memberships!
-The caller must also pass <code class="docutils literal notranslate"><span class="pre">extra_groups=()</span></code> to reduce the group membership
-of the child process for security purposes.</p>
+<p>Specifying <em>user</em> only changes the user ID of the child process.
+It does not change its group IDs:
+pass also <em>group</em> and <em>extra_groups</em> (for example, <code class="docutils literal notranslate"><span class="pre">extra_groups=()</span></code>
+to drop the supplementary groups of the parent).
+Unlike <strong class="program">su</strong> or <strong class="program">runuser</strong>, it also does not change
+the environment (for example, <code class="docutils literal notranslate"><span class="pre">HOME</span></code> or <code class="docutils literal notranslate"><span class="pre">USER</span></code>);
+pass <em>env</em> if the program needs it.</p>
 </div>
 <div class="availability docutils container">
 <p><a class="reference internal" href="intro.html#availability"><span class="std std-ref">可用性</span></a>: POSIX</p>
@@ -873,13 +902,12 @@ child process prior to the execution of the subprocess.</p>
 variables for the new process; these are used instead of the default
 behavior of inheriting the current process' environment. This mapping can be
 str to str on any platform or bytes to bytes on POSIX platforms much like
-<a class="reference internal" href="os.html#os.environ" title="os.environ"><code class="xref py py-data docutils literal notranslate"><span class="pre">os.environ</span></code></a> or <a class="reference internal" href="os.html#os.environb" title="os.environb"><code class="xref py py-data docutils literal notranslate"><span class="pre">os.environb</span></code></a>.</p>
-<div class="admonition note">
-<p class="admonition-title">備註</p>
-<p>If specified, <em>env</em> must provide any variables required for the program to
-execute.  On Windows, in order to run a <a class="reference external" href="https://en.wikipedia.org/wiki/Side-by-Side_Assembly">side-by-side assembly</a> the
-specified <em>env</em> <strong>must</strong> include a valid <code class="docutils literal notranslate"><span class="pre">%SystemRoot%</span></code>.</p>
-</div>
+<a class="reference internal" href="os.html#os.environ" title="os.environ"><code class="xref py py-data docutils literal notranslate"><span class="pre">os.environ</span></code></a> or <a class="reference internal" href="os.html#os.environb" title="os.environb"><code class="xref py py-data docutils literal notranslate"><span class="pre">os.environb</span></code></a>.
+It should provide all variables needed by the program;
+on Windows, many programs need
+<code class="xref std std-envvar docutils literal notranslate"><span class="pre">SystemRoot</span></code> and <code class="xref std std-envvar docutils literal notranslate"><span class="pre">SystemDrive</span></code>.
+To change only some variables, it is simpler to start
+from a copy of <a class="reference internal" href="os.html#os.environ" title="os.environ"><code class="xref py py-data docutils literal notranslate"><span class="pre">os.environ</span></code></a>.</p>
 <p>If <em>encoding</em> or <em>errors</em> are specified, or <em>text</em> is true, the file objects
 <em>stdin</em>, <em>stdout</em> and <em>stderr</em> are opened in text mode with the specified
 <em>encoding</em> and <em>errors</em>, as described above in <a class="reference internal" href="#frequently-used-arguments"><span class="std std-ref">Frequently Used Arguments</span></a>.
@@ -1029,6 +1057,14 @@ busy loop (non-blocking call and short sleeps).</p>
 <p>Use the <a class="reference internal" href="asyncio.html#module-asyncio" title="asyncio: Asynchronous I/O."><code class="xref py py-mod docutils literal notranslate"><span class="pre">asyncio</span></code></a> module for an asynchronous wait: see
 <a class="reference internal" href="asyncio-subprocess.html#asyncio.create_subprocess_exec" title="asyncio.create_subprocess_exec"><code class="xref py py-class docutils literal notranslate"><span class="pre">asyncio.create_subprocess_exec</span></code></a>.</p>
 </div>
+<div class="admonition note">
+<p class="admonition-title">備註</p>
+<p>On POSIX, if the exit status of the child process
+has already been collected by other code
+(for example, by <a class="reference internal" href="os.html#os.wait" title="os.wait"><code class="xref py py-func docutils literal notranslate"><span class="pre">os.wait()</span></code></a> or <a class="reference internal" href="os.html#os.waitpid" title="os.waitpid"><code class="xref py py-func docutils literal notranslate"><span class="pre">os.waitpid()</span></code></a>,
+or because <a class="reference internal" href="signal.html#signal.SIGCHLD" title="signal.SIGCHLD"><code class="xref py py-data docutils literal notranslate"><span class="pre">SIGCHLD</span></code></a> is ignored),
+it is lost and <a class="reference internal" href="#subprocess.Popen.returncode" title="subprocess.Popen.returncode"><code class="xref py py-attr docutils literal notranslate"><span class="pre">returncode</span></code></a> is set to <code class="docutils literal notranslate"><span class="pre">0</span></code>.</p>
+</div>
 <div class="versionchanged">
 <p><span class="versionmodified changed">在 3.3 版的變更: </span>新增 <em>timeout</em>。</p>
 </div>
@@ -1093,7 +1129,11 @@ size is large or unlimited.</p>
 <p class="admonition-title">備註</p>
 <p>On Windows, SIGTERM is an alias for <a class="reference internal" href="#subprocess.Popen.terminate" title="subprocess.Popen.terminate"><code class="xref py py-meth docutils literal notranslate"><span class="pre">terminate()</span></code></a>. CTRL_C_EVENT and
 CTRL_BREAK_EVENT can be sent to processes started with a <em>creationflags</em>
-parameter which includes <code class="docutils literal notranslate"><span class="pre">CREATE_NEW_PROCESS_GROUP</span></code>.</p>
+parameter which includes <code class="docutils literal notranslate"><span class="pre">CREATE_NEW_PROCESS_GROUP</span></code>.
+But a new process group ignores CTRL_C_EVENT,
+unless the process re-enables it with the Win32 function
+<code class="xref c c-func docutils literal notranslate"><span class="pre">SetConsoleCtrlHandler()</span></code>,
+so CTRL_BREAK_EVENT is more reliable.</p>
 </div>
 </dd></dl>
 
@@ -1249,7 +1289,8 @@ parameter for the
 function, except for <code class="docutils literal notranslate"><span class="pre">SW_SHOWDEFAULT</span></code>. Otherwise, this attribute is
 ignored.</p>
 <p><a class="reference internal" href="#subprocess.SW_HIDE" title="subprocess.SW_HIDE"><code class="xref py py-data docutils literal notranslate"><span class="pre">SW_HIDE</span></code></a> is provided for this attribute. It is used when
-<a class="reference internal" href="#subprocess.Popen" title="subprocess.Popen"><code class="xref py py-class docutils literal notranslate"><span class="pre">Popen</span></code></a> is called with <code class="docutils literal notranslate"><span class="pre">shell=True</span></code>.</p>
+<a class="reference internal" href="#subprocess.Popen" title="subprocess.Popen"><code class="xref py py-class docutils literal notranslate"><span class="pre">Popen</span></code></a> is called with <code class="docutils literal notranslate"><span class="pre">shell=True</span></code>.
+See <a class="reference internal" href="#subprocess-hide-window"><span class="std std-ref">Hiding the window of a child process on Windows</span></a>.</p>
 </dd></dl>
 
 <dl class="py attribute">
@@ -1435,7 +1476,8 @@ to hardware or that perform brief tasks that should have limited interruptions.<
 <dt class="sig sig-object py" id="subprocess.CREATE_NO_WINDOW">
 <span class="sig-prename descclassname"><span class="pre">subprocess.</span></span><span class="sig-name descname"><span class="pre">CREATE_NO_WINDOW</span></span><a class="headerlink" href="#subprocess.CREATE_NO_WINDOW" title="連結到這個定義">¶</a></dt>
 <dd><p>A <a class="reference internal" href="#subprocess.Popen" title="subprocess.Popen"><code class="xref py py-class docutils literal notranslate"><span class="pre">Popen</span></code></a> <code class="docutils literal notranslate"><span class="pre">creationflags</span></code> parameter to specify that a new process
-will not create a window.</p>
+will not create a window.
+See <a class="reference internal" href="#subprocess-hide-window"><span class="std std-ref">Hiding the window of a child process on Windows</span></a>.</p>
 <div class="versionadded">
 <p><span class="versionmodified added">在 3.7 版被加入.</span></p>
 </div>
@@ -1842,6 +1884,25 @@ described in rule 3.</p></li>
 </dl>
 </div>
 </section>
+<section id="hiding-the-window-of-a-child-process-on-windows">
+<span id="subprocess-hide-window"></span><h3>Hiding the window of a child process on Windows<a class="headerlink" href="#hiding-the-window-of-a-child-process-on-windows" title="連結到這個標頭">¶</a></h3>
+<p>On Windows, a console program inherits the console of its parent process.
+If the parent has no console (for example, a GUI application
+or a script run by <strong class="program">pythonw.exe</strong>), a new console window is created
+for the child.
+To prevent this, pass the <a class="reference internal" href="#subprocess.CREATE_NO_WINDOW" title="subprocess.CREATE_NO_WINDOW"><code class="xref py py-data docutils literal notranslate"><span class="pre">CREATE_NO_WINDOW</span></code></a> flag:</p>
+<div class="highlight-python3 notranslate"><div class="highlight"><pre><span></span><span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">args</span><span class="p">,</span> <span class="n">creationflags</span><span class="o">=</span><span class="n">subprocess</span><span class="o">.</span><span class="n">CREATE_NO_WINDOW</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>To start a GUI program with a hidden window, pass <a class="reference internal" href="#subprocess.SW_HIDE" title="subprocess.SW_HIDE"><code class="xref py py-data docutils literal notranslate"><span class="pre">SW_HIDE</span></code></a>
+in <em>startupinfo</em>.
+The program can ignore it:</p>
+<div class="highlight-python3 notranslate"><div class="highlight"><pre><span></span><span class="n">si</span> <span class="o">=</span> <span class="n">subprocess</span><span class="o">.</span><span class="n">STARTUPINFO</span><span class="p">(</span><span class="n">dwFlags</span><span class="o">=</span><span class="n">subprocess</span><span class="o">.</span><span class="n">STARTF_USESHOWWINDOW</span><span class="p">,</span>
+                            <span class="n">wShowWindow</span><span class="o">=</span><span class="n">subprocess</span><span class="o">.</span><span class="n">SW_HIDE</span><span class="p">)</span>
+<span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">args</span><span class="p">,</span> <span class="n">startupinfo</span><span class="o">=</span><span class="n">si</span><span class="p">)</span>
+</pre></div>
+</div>
+</section>
 <section id="disable-use-of-posix-spawn">
 <span id="disable-posix-spawn"></span><h3>停用 <code class="docutils literal notranslate"><span class="pre">posix_spawn()</span></code><a class="headerlink" href="#disable-use-of-posix-spawn" title="連結到這個標頭">¶</a></h3>
 <p>在 Linux 上，<code class="xref py py-mod docutils literal notranslate"><span class="pre">subprocess</span></code> 在安全的情況下預設會在內部使用 <code class="docutils literal notranslate"><span class="pre">vfork()</span></code> 系統呼叫，而不是 <code class="docutils literal notranslate"><span class="pre">fork()</span></code>，這顯著地提高了性能。</p>
@@ -1893,6 +1954,7 @@ described in rule 3.</p></li>
 <li><a class="reference internal" href="#notes">註解</a><ul>
 <li><a class="reference internal" href="#timeout-behavior">Timeout Behavior</a></li>
 <li><a class="reference internal" href="#converting-an-argument-sequence-to-a-string-on-windows">Converting an argument sequence to a string on Windows</a></li>
+<li><a class="reference internal" href="#hiding-the-window-of-a-child-process-on-windows">Hiding the window of a child process on Windows</a></li>
 <li><a class="reference internal" href="#disable-use-of-posix-spawn">停用 <code class="docutils literal notranslate"><span class="pre">posix_spawn()</span></code></a></li>
 </ul>
 </li>
@@ -2023,7 +2085,7 @@ described in rule 3.</p></li>
 <a href="https://www.python.org/psf/donations/">敬請捐贈。</a>
 <br>
     <br>
-      最後更新於 12月 14, 2026 (06:39 UTC)。
+      最後更新於 12月 24, 2026 (03:23 UTC)。
     
       <a href="/bugs.html">發現 bug</a>？
     
