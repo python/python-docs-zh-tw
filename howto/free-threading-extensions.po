@@ -27,10 +27,13 @@ msgid ""
 "term:`free threading`.  This document describes how to adapt C API "
 "extensions to support free threading."
 msgstr ""
+"自 3.13 版起，CPython 支援在停用 :term:`全域直譯器鎖 <global interpreter lock>` （GIL）"
+"的組態下執行，這種組態稱為 :term:`自由執行緒 <free threading>`。本文件說明如何調整 C API 擴充以支援自由執行"
+"緒。"
 
 #: ../../howto/free-threading-extensions.rst:16
 msgid "Identifying the Free-Threaded Build in C"
-msgstr ""
+msgstr "在 C 中辨識自由執行緒建置"
 
 #: ../../howto/free-threading-extensions.rst:18
 msgid ""
@@ -39,6 +42,9 @@ msgid ""
 "defined. You can use it to enable code that only runs under the free-"
 "threaded build::"
 msgstr ""
+"CPython C API 提供了 ``Py_GIL_DISABLED`` 巨集：在自由執行緒建置中它被定義"
+"為 ``1``，而在一般建置中則未定義。你可以用它來啟用只在自由執行緒建置下執行"
+"的程式碼："
 
 #: ../../howto/free-threading-extensions.rst:22
 msgid ""
@@ -54,6 +60,9 @@ msgid ""
 "can be used to determine whether the current running interpreter had the "
 "macro defined."
 msgstr ""
+"在 Windows 上，此巨集不會自動定義，而必須在建置時指定給編譯器。可以使用 "
+":func:`sysconfig.get_config_var` 函式來判斷目前執行的直譯器是否定義了此巨"
+"集。"
 
 #: ../../howto/free-threading-extensions.rst:35
 msgid "Module Initialization"
@@ -65,6 +74,8 @@ msgid ""
 "the GIL disabled; otherwise importing the extension will raise a warning and "
 "enable the GIL at runtime."
 msgstr ""
+"擴充模組需要明確表示它們支援在停用 GIL 的情況下執行；否則匯入該擴充將引發"
+"警告並在執行時期啟用 GIL。"
 
 #: ../../howto/free-threading-extensions.rst:41
 msgid ""
@@ -72,10 +83,12 @@ msgid ""
 "with the GIL disabled depending on whether the extension uses multi-phase or "
 "single-phase initialization."
 msgstr ""
+"有兩種方式可以表示擴充模組支援在停用 GIL 的情況下執行，取決於該擴充使用多"
+"階段還是單一階段初始化。"
 
 #: ../../howto/free-threading-extensions.rst:46
 msgid "Multi-Phase Initialization"
-msgstr ""
+msgstr "多階段初始化"
 
 #: ../../howto/free-threading-extensions.rst:48
 msgid ""
@@ -84,6 +97,9 @@ msgid ""
 "definition.  If your extension supports older versions of CPython, you "
 "should guard the slot with a :c:data:`PY_VERSION_HEX` check."
 msgstr ""
+"使用多階段初始化（即 :c:func:`PyModuleDef_Init`）的擴充，應在模組定義中加"
+"入 :c:data:`Py_mod_gil` 插槽。如果你支援舊版 CPython，應以 "
+":c:data:`PY_VERSION_HEX` 檢查來保護該插槽。"
 
 #: ../../howto/free-threading-extensions.rst:55
 msgid ""
@@ -127,6 +143,10 @@ msgid ""
 "only defined in the free-threaded build, so you should guard the call with "
 "``#ifdef Py_GIL_DISABLED`` to avoid compilation errors in the regular build."
 msgstr ""
+"使用單一階段初始化（即 :c:func:`PyModule_Create`）的擴充，應呼叫 "
+":c:func:`PyUnstable_Module_SetGIL` 來表示它們支援在停用 GIL 的情況下執行。"
+"此函式只在自由執行緒建置中定義，因此應以 ``#ifdef Py_GIL_DISABLED`` 保護該"
+"呼叫，以避免在一般建置中出現編譯錯誤。"
 
 #: ../../howto/free-threading-extensions.rst:81
 msgid ""
@@ -168,17 +188,17 @@ msgstr ""
 
 #: ../../howto/free-threading-extensions.rst:101
 msgid "General API Guidelines"
-msgstr ""
+msgstr "一般 API 準則"
 
 #: ../../howto/free-threading-extensions.rst:103
 msgid "Most of the C API is thread-safe, but there are some exceptions."
-msgstr ""
+msgstr "大多數 C API 都是執行緒安全的，但也有一些例外。"
 
 #: ../../howto/free-threading-extensions.rst:105
 msgid ""
 "**Struct Fields**: Accessing fields in Python C API objects or structs "
 "directly is not thread-safe if the field may be concurrently modified."
-msgstr ""
+msgstr "**結構欄位** ：如果欄位可能被同時修改，直接存取 Python C API 物件或結構中的欄位並非執行緒安全。"
 
 #: ../../howto/free-threading-extensions.rst:107
 msgid ""
@@ -188,6 +208,9 @@ msgid ""
 "error checking or locking. These macros are not thread-safe if the container "
 "object may be modified concurrently."
 msgstr ""
+"**巨集** ：存取器巨集如 :c:macro:`PyList_GET_ITEM` 、 :c:macro:`PyList_SET_ITEM`"
+"，以及使用 :c:func:`PySequence_Fast` 所回傳物件的巨集如 :c:macro:`PySequence_Fast_GE"
+"T_SIZE`，不會執行任何錯誤檢查或鎖定。如果容器物件可能被同時修改，這些巨集並非執行緒安全。"
 
 #: ../../howto/free-threading-extensions.rst:113
 msgid ""
@@ -196,6 +219,8 @@ msgid ""
 "object is modified concurrently.  See the section on :ref:`borrowed "
 "references <borrowed-references>` for more information."
 msgstr ""
+"**借用參照** ：回傳 :term:`借用參照 <borrowed reference>` 的 C API 函式，如果包含它的物件被同時修"
+"改，可能並非執行緒安全。更多資訊請參閱 :ref:`借用參照 <borrowed-references>` 一節。"
 
 #: ../../howto/free-threading-extensions.rst:120
 msgid "Container Thread Safety"
@@ -208,6 +233,8 @@ msgid ""
 "For example, the :c:func:`PyList_Append` will lock the list before appending "
 "an item."
 msgstr ""
+"容器如 :c:struct:`PyListObject` 、 :c:struct:`PyDictObject` 和 :c:struct:`P"
+"ySetObject` 在自由執行緒建置中會執行內部鎖定。例如，:c:func:`PyList_Append` 會在附加項目之前鎖定該串列。"
 
 #: ../../howto/free-threading-extensions.rst:130
 msgid "``PyDict_Next``"
@@ -220,6 +247,9 @@ msgid ""
 "the dictionary while iterating over it if the dictionary may be concurrently "
 "modified::"
 msgstr ""
+"一個值得注意的例外是 :c:func:`PyDict_Next`，它不會鎖定字典。如果字典可能被"
+"同時修改，你應使用 :c:macro:`Py_BEGIN_CRITICAL_SECTION` 在迭代字典時保護它"
+"："
 
 #: ../../howto/free-threading-extensions.rst:137
 msgid ""
@@ -250,12 +280,17 @@ msgid ""
 "modified concurrently.  For example, it's not safe to use :c:func:"
 "`PyList_GetItem` if the list may be modified concurrently."
 msgstr ""
+"有些 C API 函式會回傳 :term:`借用參照 <borrowed reference>`。如果包含它的"
+"物件被同時修改，這些 API 並非執行緒安全。例如，如果串列可能被同時修改，使"
+"用 :c:func:`PyList_GetItem` 並不安全。"
 
 #: ../../howto/free-threading-extensions.rst:156
 msgid ""
 "The following table lists some borrowed reference APIs and their "
 "replacements that return :term:`strong references <strong reference>`."
 msgstr ""
+"下表列出了一些借用參照 API，及其回傳 :term:`強參照 <strong reference>` 的"
+"替代 API。"
 
 #: ../../howto/free-threading-extensions.rst:160
 msgid "Borrowed reference API"
@@ -313,7 +348,7 @@ msgstr ":c:func:`PyDict_Next`"
 
 #: ../../howto/free-threading-extensions.rst:174
 msgid "none (see :ref:`PyDict_Next`)"
-msgstr ""
+msgstr "無（參見 :ref:`PyDict_Next`）"
 
 #: ../../howto/free-threading-extensions.rst:176
 msgid ":c:func:`PyWeakref_GetObject`"
@@ -354,6 +389,11 @@ msgid ""
 "(not accessible by other threads), so using borrowed references in that "
 "context is safe."
 msgstr ""
+"並非所有回傳借用參照的 API 都有問題。例如，:c:func:`PyTuple_GetItem` 是安"
+"全的，因為元組是不可變的。同樣地，並非上述 API 的所有使用方式都有問題。例"
+"如，:c:func:`PyDict_GetItem` 常用於解析函式呼叫中的關鍵字引數字典；那些關"
+"鍵字引數字典實際上是私有的（其他執行緒無法存取），因此在該情境下使用借用參"
+"照是安全的。"
 
 #: ../../howto/free-threading-extensions.rst:193
 msgid ""
@@ -361,10 +401,13 @@ msgid ""
 "`pythoncapi-compat <https://github.com/python/pythoncapi-compat>`_ package "
 "to provide implementations of these functions for older Python versions."
 msgstr ""
+"其中一些函式是在 Python 3.13 中加入的。你可以使用 `pythoncapi-compat "
+"<https://github.com/python/pythoncapi-compat>`_ 套件，為舊版 Python 提供這"
+"些函式的實作。"
 
 #: ../../howto/free-threading-extensions.rst:201
 msgid "Memory Allocation APIs"
-msgstr ""
+msgstr "記憶體配置 API"
 
 #: ../../howto/free-threading-extensions.rst:203
 msgid ""
@@ -375,6 +418,11 @@ msgid ""
 "allocated using that domain.  This differs from the prior Python versions, "
 "where this was only a best practice and not a hard requirement."
 msgstr ""
+"Python 的記憶體管理 C API 在三種不同的 :ref:`配置領域 "
+"<allocator-domains>` 中提供函式：「raw」、「mem」和「object」。為了執行緒"
+"安全，自由執行緒建置要求只有 Python 物件才能使用 object 領域配置，而且所有 "
+"Python 物件都必須使用該領域配置。這與先前的 Python 版本不同，在先前版本中"
+"這只是最佳實務，而非硬性要求。"
 
 #: ../../howto/free-threading-extensions.rst:212
 msgid ""
@@ -382,16 +430,19 @@ msgid ""
 "that the allocated memory is used for Python objects. Use :c:func:"
 "`PyMem_Malloc` to allocate buffers instead of :c:func:`PyObject_Malloc`."
 msgstr ""
+"搜尋你的擴充中使用 :c:func:`PyObject_Malloc` 的地方，並檢查所配置的記憶體"
+"是否用於 Python 物件。使用 :c:func:`PyMem_Malloc` 來配置緩衝區，而不是 "
+":c:func:`PyObject_Malloc`。"
 
 #: ../../howto/free-threading-extensions.rst:219
 msgid "Thread State and GIL APIs"
-msgstr ""
+msgstr "執行緒狀態與 GIL API"
 
 #: ../../howto/free-threading-extensions.rst:221
 msgid ""
 "Python provides a set of functions and macros to manage thread state and the "
 "GIL, such as:"
-msgstr ""
+msgstr "Python 提供了一組函式和巨集來管理執行緒狀態與 GIL，例如："
 
 #: ../../howto/free-threading-extensions.rst:224
 msgid ":c:func:`PyGILState_Ensure` and :c:func:`PyGILState_Release`"
@@ -413,6 +464,10 @@ msgid ""
 "before calling into the Python API to ensure that the thread has a valid "
 "Python thread state."
 msgstr ""
+"即使在停用 :term:`GIL` 的情況下，自由執行緒建置中仍應使用這些函式來管理執"
+"行緒狀態。例如，如果你在 Python 之外建立了一個執行緒，你必須在呼叫 Python "
+"API 之前呼叫 :c:func:`PyGILState_Ensure`，以確保該執行緒具有有效的 Python "
+"執行緒狀態。"
 
 #: ../../howto/free-threading-extensions.rst:234
 msgid ""
@@ -421,10 +476,13 @@ msgid ""
 "acquisitions, to allow other threads to run the :term:`cyclic garbage "
 "collector <garbage collection>`."
 msgstr ""
+"你應繼續在阻塞操作（例如 I/O 或取得鎖）周圍呼叫 "
+":c:func:`PyEval_SaveThread` 或 :c:macro:`Py_BEGIN_ALLOW_THREADS`，以允許其"
+"他執行緒執行 :term:`循環垃圾回收器 <garbage collection>`。"
 
 #: ../../howto/free-threading-extensions.rst:241
 msgid "Protecting Internal Extension State"
-msgstr ""
+msgstr "保護擴充的內部狀態"
 
 #: ../../howto/free-threading-extensions.rst:243
 msgid ""
@@ -432,13 +490,15 @@ msgid ""
 "GIL.  You may need to add locking to protect this state.  The approach will "
 "depend on your extension, but some common patterns include:"
 msgstr ""
+"你的擴充可能有先前受 GIL 保護的內部狀態。你可能需要加入鎖定來保護此狀態。"
+"做法將取決於你的擴充，但一些常見模式包括："
 
 #: ../../howto/free-threading-extensions.rst:247
 msgid ""
 "**Caches**: global caches are a common source of shared state.  Consider "
 "using a lock to protect the cache or disabling it in the free-threaded build "
 "if the cache is not critical for performance."
-msgstr ""
+msgstr "**快取** ：全域快取是共享狀態的常見來源。考慮使用鎖來保護快取，或如果快取對效能並不關鍵，則在自由執行緒建置中停用它。"
 
 #: ../../howto/free-threading-extensions.rst:250
 msgid ""
@@ -447,10 +507,13 @@ msgid ""
 "``_Thread_local`` for `thread-local storage <https://en.cppreference.com/w/c/"
 "language/storage_duration>`_."
 msgstr ""
+"**全域狀態** ：全域狀態可能需要以鎖保護，或移至執行緒本機儲存。C11 和 C++11 為 `執行緒本機儲存 <https://en.c"
+"ppreference.com/w/c/language/storage_duration>`_ 提供了 ``thread_local`` "
+"或 ``_Thread_local``。"
 
 #: ../../howto/free-threading-extensions.rst:257
 msgid "Critical Sections"
-msgstr ""
+msgstr "臨界區段"
 
 #: ../../howto/free-threading-extensions.rst:261
 msgid ""
@@ -460,10 +523,14 @@ msgid ""
 "implementation directly, understanding their behavior is crucial when using "
 "certain C API functions or managing shared state in the free-threaded build."
 msgstr ""
+"在自由執行緒建置中，CPython 提供了一種稱為「臨界區段」（critical "
+"sections）的機制，用來保護原本會受 GIL 保護的資料。雖然擴充作者可能不會直"
+"接與臨界區段的內部實作互動，但在自由執行緒建置中使用某些 C API 函式或管理"
+"共享狀態時，理解其行為至關重要。"
 
 #: ../../howto/free-threading-extensions.rst:268
 msgid "What Are Critical Sections?"
-msgstr ""
+msgstr "什麼是臨界區段？"
 
 #: ../../howto/free-threading-extensions.rst:270
 msgid ""
@@ -474,26 +541,34 @@ msgid ""
 "func:`PyDict_SetItem`, or explicitly using macros), it attempts to acquire "
 "the underlying mutex."
 msgstr ""
+"概念上，臨界區段是建立在簡單互斥鎖之上的死結避免層。每個執行緒都維護一個作"
+"用中臨界區段的堆疊。當執行緒需要取得與臨界區段相關聯的鎖時（例如在呼叫執行"
+"緒安全的 C API 函式如 :c:func:`PyDict_SetItem` 時隱含地取得，或使用巨集明"
+"確取得），它會嘗試取得底層的互斥鎖。"
 
 #: ../../howto/free-threading-extensions.rst:278
 msgid "Using Critical Sections"
-msgstr ""
+msgstr "使用臨界區段"
 
 #: ../../howto/free-threading-extensions.rst:280
 msgid "The primary APIs for using critical sections are:"
-msgstr ""
+msgstr "使用臨界區段的主要 API 是："
 
 #: ../../howto/free-threading-extensions.rst:282
 msgid ""
 ":c:macro:`Py_BEGIN_CRITICAL_SECTION` and :c:macro:`Py_END_CRITICAL_SECTION` "
 "- For locking a single object"
 msgstr ""
+":c:macro:`Py_BEGIN_CRITICAL_SECTION` 和 "
+":c:macro:`Py_END_CRITICAL_SECTION` — 用於鎖定單一物件"
 
 #: ../../howto/free-threading-extensions.rst:285
 msgid ""
 ":c:macro:`Py_BEGIN_CRITICAL_SECTION2` and :c:macro:"
 "`Py_END_CRITICAL_SECTION2` - For locking two objects simultaneously"
 msgstr ""
+":c:macro:`Py_BEGIN_CRITICAL_SECTION2` 和 "
+":c:macro:`Py_END_CRITICAL_SECTION2` — 用於同時鎖定兩個物件"
 
 #: ../../howto/free-threading-extensions.rst:288
 msgid ""
@@ -502,6 +577,9 @@ msgid ""
 "non-free-threaded builds, so they can be safely added to code that needs to "
 "support both build types."
 msgstr ""
+"這些巨集必須成對使用，且必須出現在同一個 C 範圍內，因為它們會建立一個新的"
+"本機範圍。這些巨集在非自由執行緒建置中是無操作（no-op），因此可以安全地加"
+"入需要支援兩種建置類型的程式碼中。"
 
 #: ../../howto/free-threading-extensions.rst:293
 msgid ""
@@ -510,6 +588,8 @@ msgid ""
 "has an internal count field, you could use a critical section while reading "
 "or writing that field::"
 msgstr ""
+"臨界區段的常見用途是在存取物件的內部屬性時鎖定該物件。例如，如果擴充型別有"
+"一個內部計數欄位，你可以在讀取或寫入該欄位時使用臨界區段："
 
 #: ../../howto/free-threading-extensions.rst:298
 msgid ""
@@ -528,7 +608,7 @@ msgstr ""
 
 #: ../../howto/free-threading-extensions.rst:312
 msgid "How Critical Sections Work"
-msgstr ""
+msgstr "臨界區段的運作方式"
 
 #: ../../howto/free-threading-extensions.rst:314
 msgid ""
@@ -538,16 +618,19 @@ msgid ""
 "O), the critical section is temporarily suspended—all locks are released—and "
 "then resumed when the blocking operation completes."
 msgstr ""
+"與傳統鎖不同，臨界區段不保證在其整個持續期間都具有獨佔存取權。如果執行緒在"
+"持有臨界區段時會阻塞（例如取得另一把鎖或執行 I/O），臨界區段將暫時懸置——所"
+"有鎖都會釋放——然後在阻塞操作完成時恢復。"
 
 #: ../../howto/free-threading-extensions.rst:320
 msgid ""
 "This behavior is similar to what happens with the GIL when a thread makes a "
 "blocking call. The key differences are:"
-msgstr ""
+msgstr "這種行為類似於執行緒進行阻塞呼叫時 GIL 的行為。主要差異在於："
 
 #: ../../howto/free-threading-extensions.rst:323
 msgid "Critical sections operate on a per-object basis rather than globally"
-msgstr ""
+msgstr "臨界區段以每個物件為基礎運作，而非全域運作"
 
 #: ../../howto/free-threading-extensions.rst:325
 msgid ""
@@ -555,20 +638,22 @@ msgid ""
 "\"begin\" and \"end\" macros enforce this since they must be paired and "
 "within the same scope)"
 msgstr ""
+"臨界區段在每個執行緒內遵循堆疊紀律（「begin」和「end」巨集強制了這一點，因"
+"為它們必須成對且在同一範圍內）"
 
 #: ../../howto/free-threading-extensions.rst:328
 msgid ""
 "Critical sections automatically release and reacquire locks around potential "
 "blocking operations"
-msgstr ""
+msgstr "臨界區段會在可能阻塞的操作周圍自動釋放並重新取得鎖"
 
 #: ../../howto/free-threading-extensions.rst:332
 msgid "Deadlock Avoidance"
-msgstr ""
+msgstr "死結避免"
 
 #: ../../howto/free-threading-extensions.rst:334
 msgid "Critical sections help avoid deadlocks in two ways:"
-msgstr ""
+msgstr "臨界區段以兩種方式幫助避免死結："
 
 #: ../../howto/free-threading-extensions.rst:336
 msgid ""
@@ -576,12 +661,14 @@ msgid ""
 "it first suspends all of its active critical sections, temporarily releasing "
 "their locks"
 msgstr ""
+"如果執行緒嘗試取得已被另一執行緒持有的鎖，它會先懸置其所有作用中的臨界區段"
+"，暫時釋放它們的鎖"
 
 #: ../../howto/free-threading-extensions.rst:340
 msgid ""
 "When the blocking operation completes, only the top-most critical section is "
 "reacquired first"
-msgstr ""
+msgstr "當阻塞操作完成時，只會先重新取得最頂層的臨界區段"
 
 #: ../../howto/free-threading-extensions.rst:343
 msgid ""
@@ -590,6 +677,9 @@ msgid ""
 "Instead, use :c:macro:`Py_BEGIN_CRITICAL_SECTION2` to lock two objects "
 "simultaneously."
 msgstr ""
+"這表示你不能依賴巢狀臨界區段來一次鎖定多個物件，因為內層臨界區段可能會懸置"
+"外層臨界區段。請改用 :c:macro:`Py_BEGIN_CRITICAL_SECTION2` 來同時鎖定兩個"
+"物件。"
 
 #: ../../howto/free-threading-extensions.rst:347
 msgid ""
@@ -601,10 +691,15 @@ msgid ""
 "released.  If :c:type:`PyMutex` is used without a critical section, it will "
 "not be released and therefore does not get the same deadlock avoidance."
 msgstr ""
+"請注意，上述鎖僅指以 :c:type:`PyMutex` 為基礎的鎖。臨界區段的實作不知道也"
+"不會影響可能正在使用的其他鎖定機制，例如 POSIX 互斥鎖。此外，雖然在任何 "
+":c:type:`PyMutex` 上阻塞都會導致臨界區段被懸置，但只會釋放屬於臨界區段的互"
+"斥鎖。如果 :c:type:`PyMutex` 在沒有臨界區段的情況下使用，它將不會被釋放，"
+"因此無法獲得相同的死結避免效果。"
 
 #: ../../howto/free-threading-extensions.rst:356
 msgid "Important Considerations"
-msgstr ""
+msgstr "重要考量"
 
 #: ../../howto/free-threading-extensions.rst:358
 msgid ""
@@ -612,6 +707,8 @@ msgid ""
 "threads to modify the protected data. Be careful about making assumptions "
 "about the state of the data after operations that might block."
 msgstr ""
+"臨界區段可能會暫時釋放它們的鎖，允許其他執行緒修改受保護的資料。在可能阻塞"
+"的操作之後，要小心不要對資料的狀態做出假設。"
 
 #: ../../howto/free-threading-extensions.rst:362
 msgid ""
@@ -622,6 +719,10 @@ msgid ""
 "I/O), all locks held by the thread via critical sections will be released. "
 "This is similar to how the GIL can be released during blocking calls."
 msgstr ""
+"因為鎖可以被暫時釋放（懸置），進入臨界區段並不保證在該區段的整個持續期間都"
+"對受保護資源具有獨佔存取權。如果臨界區段內的程式碼呼叫了另一個會阻塞的函式"
+"（例如取得另一把鎖、執行阻塞 I/O），執行緒透過臨界區段持有的所有鎖都將被釋"
+"放。這類似於 GIL 在阻塞呼叫期間可以被釋放的情況。"
 
 #: ../../howto/free-threading-extensions.rst:369
 msgid ""
@@ -629,12 +730,16 @@ msgid ""
 "critical section are guaranteed to be held at any given time. Locks for "
 "outer, nested critical sections might have been suspended."
 msgstr ""
+"只有與最近進入的（最頂層）臨界區段相關聯的鎖，才保證在任何給定時間被持有。"
+"外層巢狀臨界區段的鎖可能已被懸置。"
 
 #: ../../howto/free-threading-extensions.rst:373
 msgid ""
 "You can lock at most two objects simultaneously with these APIs. If you need "
 "to lock more objects, you'll need to restructure your code."
 msgstr ""
+"使用這些 API，你最多可以同時鎖定兩個物件。如果你需要鎖定更多物件，你將需要"
+"重構你的程式碼。"
 
 #: ../../howto/free-threading-extensions.rst:376
 msgid ""
@@ -642,6 +747,8 @@ msgid ""
 "object twice, they are less efficient than purpose-built reentrant locks for "
 "this use case."
 msgstr ""
+"雖然在嘗試鎖定同一個物件兩次時臨界區段不會死結，但對於這種使用情境，它們的"
+"效率不如專門設計的可重入鎖。"
 
 #: ../../howto/free-threading-extensions.rst:380
 msgid ""
@@ -649,6 +756,8 @@ msgid ""
 "doesn't affect correctness (the implementation handles deadlock avoidance), "
 "but it's good practice to always lock objects in a consistent order."
 msgstr ""
+"使用 :c:macro:`Py_BEGIN_CRITICAL_SECTION2` 時，物件的順序不會影響正確性（"
+"實作會處理死結避免），但以一致的順序鎖定物件是良好的實務。"
 
 #: ../../howto/free-threading-extensions.rst:384
 msgid ""
@@ -658,32 +767,41 @@ msgid ""
 "protecting purely internal extension state, standard mutexes or other "
 "synchronization primitives might be more appropriate."
 msgstr ""
+"請記住，臨界區段巨集主要是用於保護對 *Python 物件* 的存取，這些物件可能涉"
+"及容易出現上述死結情境的 CPython 內部操作。對於保護純粹的擴充內部狀態，標"
+"準互斥鎖或其他同步原語可能更為合適。"
 
 #: ../../howto/free-threading-extensions.rst:392
 msgid "Building Extensions for the Free-Threaded Build"
-msgstr ""
+msgstr "為自由執行緒建置建置擴充"
 
 #: ../../howto/free-threading-extensions.rst:394
 msgid ""
 "C API extensions need to be built specifically for the free-threaded build. "
 "The wheels, shared libraries, and binaries are indicated by a ``t`` suffix."
 msgstr ""
+"C API 擴充需要專門為自由執行緒建置而建置。wheel、共享函式庫和二進位檔以 "
+"``t`` 後綴表示。"
 
 #: ../../howto/free-threading-extensions.rst:397
 msgid ""
 "`pypa/manylinux <https://github.com/pypa/manylinux>`_ supports the free-"
 "threaded build, with the ``t`` suffix, such as ``python3.14t``."
 msgstr ""
+"`pypa/manylinux <https://github.com/pypa/manylinux>`_ 支援自由執行緒建置，"
+"使用 ``t`` 後綴，例如 ``python3.14t``。"
 
 #: ../../howto/free-threading-extensions.rst:399
 msgid ""
 "`pypa/cibuildwheel <https://github.com/pypa/cibuildwheel>`_ supports "
 "building wheels for the free-threaded build of Python 3.14 and newer."
 msgstr ""
+"`pypa/cibuildwheel <https://github.com/pypa/cibuildwheel>`_ 支援為 Python "
+"3.14 及更新版本的自由執行緒建置建置 wheel。"
 
 #: ../../howto/free-threading-extensions.rst:403
 msgid "Limited C API and Stable ABI"
-msgstr ""
+msgstr "有限 C API 與穩定 ABI"
 
 #: ../../howto/free-threading-extensions.rst:405
 msgid ""
@@ -694,6 +812,12 @@ msgid ""
 "sysconfig.get_config_var(\"Py_GIL_DISABLED\")`` to opt out of the limited "
 "API when building with the free-threaded build."
 msgstr ""
+"自由執行緒建置目前不支援 :ref:`有限 C API <limited-c-api>` 或穩定 ABI。如"
+"果你使用 `setuptools "
+"<https://setuptools.pypa.io/en/latest/setuptools.html>`_ 來建置你的擴充，"
+"並且目前設定了 ``py_limited_api=True``，你可以使用 ``py_limited_api=not "
+"sysconfig.get_config_var(\"Py_GIL_DISABLED\")``，在以自由執行緒建置建置時退"
+"出有限 API。"
 
 #: ../../howto/free-threading-extensions.rst:413
 msgid ""
@@ -701,6 +825,8 @@ msgid ""
 "build.  If you currently use the stable ABI, you can continue to build a "
 "single wheel for multiple non-free-threaded Python versions."
 msgstr ""
+"你將需要專門為自由執行緒建置建置獨立的 wheel。如果你目前使用穩定 ABI，你可"
+"以繼續為多個非自由執行緒 Python 版本建置單一 wheel。"
 
 #: ../../howto/free-threading-extensions.rst:419
 msgid "Windows"
@@ -711,6 +837,8 @@ msgid ""
 "Due to a limitation of the official Windows installer, you will need to "
 "manually define ``Py_GIL_DISABLED=1`` when building extensions from source."
 msgstr ""
+"由於官方 Windows 安裝程式的限制，從原始碼建置擴充時，你將需要手動定義 "
+"``Py_GIL_DISABLED=1``。"
 
 #: ../../howto/free-threading-extensions.rst:426
 msgid ""
@@ -718,3 +846,5 @@ msgid ""
 "threading.github.io/porting/>`_: A community-maintained porting guide for "
 "extension authors."
 msgstr ""
+"`將擴充模組移植以支援自由執行緒 <https://py-free-threading.github.io/porting/>`_ ：由社群"
+"維護、供擴充作者使用的移植指南。"
