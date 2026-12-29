@@ -387,6 +387,10 @@ If EOF is received before any byte is read, return an empty
 <dd><p>讀取一行，其中&quot;行&quot;指的是以 <code class="docutils literal notranslate"><span class="pre">\n</span></code> 結尾的位元組序列。</p>
 <p>如果讀取到 EOF 而沒有找到 <code class="docutils literal notranslate"><span class="pre">\n</span></code>，該方法會回傳部分的已讀取資料。</p>
 <p>如果讀取到 EOF 且內部緩衝區是空的，則回傳一個空的 <code class="docutils literal notranslate"><span class="pre">bytes</span></code> 物件。</p>
+<p>If the line is longer than the configured stream limit, a
+<a class="reference internal" href="../builtins/exceptions.html#ValueError" title="ValueError"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ValueError</span></code></a> is raised.  In that case the line is removed
+from the internal buffer, or the whole buffer is cleared if
+<code class="docutils literal notranslate"><span class="pre">\n</span></code> was not found yet.</p>
 </dd></dl>
 
 <dl class="py method">
@@ -438,6 +442,12 @@ matched.</p>
 <dd><p>此方法會嘗試立即將 <em>data</em> 寫入到底層的 socket。如果失敗，資料會被放到內部寫入緩衝中排隊等待 (queue)，直到它可被發送。</p>
 <p>The <em>data</em> buffer should be a bytes, bytearray, or C-contiguous one-dimensional
 memoryview object.</p>
+<p>The underlying transport may keep a reference to <em>data</em> rather than
+copying it.  Mutable buffers such as a <a class="reference internal" href="../builtins/stdtypes.html#bytearray" title="bytearray"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytearray</span></code></a> or a
+<a class="reference internal" href="../builtins/stdtypes.html#memoryview" title="memoryview"><code class="xref py py-class docutils literal notranslate"><span class="pre">memoryview</span></code></a> of one must not be modified until the data has
+been sent;
+attempting to resize a queued <a class="reference internal" href="../builtins/stdtypes.html#bytearray" title="bytearray"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytearray</span></code></a> may raise
+<a class="reference internal" href="../builtins/exceptions.html#BufferError" title="BufferError"><code class="xref py py-exc docutils literal notranslate"><span class="pre">BufferError</span></code></a>.</p>
 <p>此方法應當與 <code class="docutils literal notranslate"><span class="pre">drain()</span></code> 方法一起使用：</p>
 <div class="highlight-python3 notranslate"><div class="highlight"><pre><span></span><span class="n">stream</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
 <span class="k">await</span> <span class="n">stream</span><span class="o">.</span><span class="n">drain</span><span class="p">()</span>
@@ -449,6 +459,9 @@ memoryview object.</p>
 <dt class="sig sig-object py" id="asyncio.StreamWriter.writelines">
 <span class="sig-name descname"><span class="pre">writelines</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#asyncio.StreamWriter.writelines" title="連結到這個定義">¶</a></dt>
 <dd><p>此方法會立即嘗試將一個位元組 list（或任何可疊代物件 (iterable)）寫入到底層的 socket。如果失敗，資料會被放到內部寫入緩衝中排隊等待，直到它可被發送。</p>
+<p>As with <a class="reference internal" href="#asyncio.StreamWriter.write" title="asyncio.StreamWriter.write"><code class="xref py py-meth docutils literal notranslate"><span class="pre">write()</span></code></a>, the underlying transport may keep references to
+the items in <em>data</em> rather than copying them, so mutable buffers must
+not be modified until they have been sent.</p>
 <p>此方法應當與 <code class="docutils literal notranslate"><span class="pre">drain()</span></code> 方法一起使用：</p>
 <div class="highlight-python3 notranslate"><div class="highlight"><pre><span></span><span class="n">stream</span><span class="o">.</span><span class="n">writelines</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span>
 <span class="k">await</span> <span class="n">stream</span><span class="o">.</span><span class="n">drain</span><span class="p">()</span>
@@ -500,6 +513,11 @@ memoryview object.</p>
 </pre></div>
 </div>
 <p>這是一個與底層 IO 寫入緩衝區互動的流程控制方法。當緩衝區大小達到最高標記位 (high watermark) 時，<em>drain()</em> 會阻塞直到緩衝區大小減少至最低標記位 (low watermark) 以便繼續寫入。當沒有要等待的資料時，<a class="reference internal" href="#asyncio.StreamWriter.drain" title="asyncio.StreamWriter.drain"><code class="xref py py-meth docutils literal notranslate"><span class="pre">drain()</span></code></a> 會立即回傳。</p>
+<p>Because <a class="reference internal" href="#asyncio.StreamWriter.drain" title="asyncio.StreamWriter.drain"><code class="xref py py-meth docutils literal notranslate"><span class="pre">drain()</span></code></a> returns once the write buffer is below the
+low watermark (or immediately if it has not reached the high
+watermark), it does not guarantee that all queued data has been sent.
+Mutable buffers passed to <a class="reference internal" href="#asyncio.StreamWriter.write" title="asyncio.StreamWriter.write"><code class="xref py py-meth docutils literal notranslate"><span class="pre">write()</span></code></a> or <a class="reference internal" href="#asyncio.StreamWriter.writelines" title="asyncio.StreamWriter.writelines"><code class="xref py py-meth docutils literal notranslate"><span class="pre">writelines()</span></code></a> must not
+be reused or modified until the write buffer has completely emptied.</p>
 <div class="admonition note">
 <p class="admonition-title">備註</p>
 <p>When the write buffer is below the high watermark,
@@ -874,7 +892,7 @@ if the connection was closed by the peer.</p>
 <a href="https://www.python.org/psf/donations/">敬請捐贈。</a>
 <br>
     <br>
-      最後更新於 12月 25, 2026 (07:39 UTC)。
+      最後更新於 12月 29, 2026 (10:25 UTC)。
     
       <a href="/bugs.html">發現 bug</a>？
     
