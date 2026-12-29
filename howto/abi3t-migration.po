@@ -351,13 +351,12 @@ msgid ""
 msgstr ""
 
 #: ../../howto/abi3t-migration.rst:190
-#, fuzzy
 msgid ""
 "#if Py_TARGET_ABI3T+0 < 0x30f0000\n"
 "#error \"abi3t define is not set!\"\n"
 "#endif"
 msgstr ""
-"#if Py_TARGET_ABI3T+0 <= 0x30f0000\n"
+"#if Py_TARGET_ABI3T+0 < 0x30f0000\n"
 "#error \"abi3t define is not set!\"\n"
 "#endif"
 
@@ -607,7 +606,6 @@ msgid ""
 msgstr ""
 
 #: ../../howto/abi3t-migration.rst:350
-#, fuzzy
 msgid ""
 "static PyObject *create_module(PyObject *spec, PyModuleDef *def) { ... }\n"
 "static int my_first_module_exec(PyObject *module) { ... }\n"
@@ -629,16 +627,15 @@ msgstr ""
 "static PyModuleDef_Slot my_slots[] = {\n"
 "   {Py_mod_gil, Py_MOD_GIL_NOT_USED},\n"
 "   {Py_mod_multiple_interpreters, Py_MOD_PER_INTERPRETER_GIL_SUPPORTED},\n"
-"   {Py_mod_create, my_module_create},\n"
+"   {Py_mod_create, create_module},\n"
 "   {Py_mod_exec, my_first_module_exec},\n"
 "   {Py_mod_exec, my_second_module_exec},\n"
 "   {0, NULL}\n"
 "};"
 
 #: ../../howto/abi3t-migration.rst:367
-#, fuzzy
 msgid "``Py_mod_create``"
-msgstr "``py_mod_create``"
+msgstr "``Py_mod_create``"
 
 #: ../../howto/abi3t-migration.rst:370
 msgid ""
@@ -674,7 +671,6 @@ msgid ""
 msgstr ""
 
 #: ../../howto/abi3t-migration.rst:393
-#, fuzzy
 msgid ""
 "static int my_module_exec(PyObject *module) {\n"
 "   if (my_first_module_exec(module) < 0) return -1;\n"
@@ -693,6 +689,7 @@ msgstr ""
 "static int my_module_exec(PyObject *module) {\n"
 "   if (my_first_module_exec(module) < 0) return -1;\n"
 "   if (my_second_module_exec(module) < 0) return -1;\n"
+"   return 0;\n"
 "}\n"
 "\n"
 "static PyModuleDef_Slot my_slots[] = {\n"
@@ -720,7 +717,6 @@ msgid ""
 msgstr ""
 
 #: ../../howto/abi3t-migration.rst:420
-#, fuzzy
 msgid ""
 "static PySlot my_slot_array[] = {\n"
 "    ...\n"
@@ -736,8 +732,8 @@ msgstr ""
 "    ...\n"
 "    PySlot_DATA(Py_mod_gil, Py_MOD_GIL_NOT_USED),\n"
 "    PySlot_DATA(Py_mod_multiple_interpreters,\n"
-"         Py_MOD_PER_INTERPRETER_GIL_SUPPORTED)\n"
-"    PySlot_FUNC(Py_mod_create, my_module_create),\n"
+"         Py_MOD_PER_INTERPRETER_GIL_SUPPORTED),\n"
+"    PySlot_FUNC(Py_mod_create, create_module),\n"
 "    PySlot_FUNC(Py_mod_exec, my_module_exec),\n"
 "    PySlot_END\n"
 "};"
@@ -802,7 +798,6 @@ msgid ""
 msgstr ""
 
 #: ../../howto/abi3t-migration.rst:471
-#, fuzzy
 msgid ""
 "static PySlot my_slot_array[] = {\n"
 "   ...\n"
@@ -814,7 +809,7 @@ msgstr ""
 "   ...\n"
 "   PySlot_STATIC_DATA(Py_mod_token, &my_token),\n"
 "   PySlot_END\n"
-"}"
+"};"
 
 #: ../../howto/abi3t-migration.rst:481
 msgid "Then, switch from :c:func:`PyModule_GetDef` calls such as:"
@@ -860,13 +855,12 @@ msgid ""
 msgstr ""
 
 #: ../../howto/abi3t-migration.rst:509
-#, fuzzy
 msgid ""
 "PyObject *module = PyType_GetModuleByToken(type, &my_token);\n"
 "/* handle error; use module */\n"
 "Py_XDECREF(module);"
 msgstr ""
-"PyObject *module = PyType_GetModuleByToken(type, my_token);\n"
+"PyObject *module = PyType_GetModuleByToken(type, &my_token);\n"
 "/* 處理錯誤；使用 module */\n"
 "Py_XDECREF(module);"
 
@@ -1102,7 +1096,6 @@ msgid ""
 msgstr ""
 
 #: ../../howto/abi3t-migration.rst:656
-#, fuzzy
 msgid ""
 "PyTypeObject *cls;\n"
 "if (PyType_GetBaseByToken(Py_TYPE(obj), my_tp_token, &cls) < 0) {\n"
@@ -1111,11 +1104,12 @@ msgid ""
 "CustomObjectData *data = PyObject_GetTypeData(obj, cls);\n"
 "Py_DECREF(cls);"
 msgstr ""
-"PyTypeObject cls;\n"
+"PyTypeObject *cls;\n"
 "if (PyType_GetBaseByToken(Py_TYPE(obj), my_tp_token, &cls) < 0) {\n"
 "    /* 處理錯誤 */\n"
 "}\n"
-"CustomObjectData *data = PyObject_GetTypeData(obj, cls);"
+"CustomObjectData *data = PyObject_GetTypeData(obj, cls);\n"
+"Py_DECREF(cls);"
 
 #: ../../howto/abi3t-migration.rst:666
 msgid ""
