@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+
+<html lang="zh-TW" data-content_root="../">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>支援自由執行緒的 C API 擴充 &#8212; Python 3.15.3 說明文件</title><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
+    <link rel="stylesheet" type="text/css" href="../_static/classic.css?v=234b1a7c" />
+    <link rel="stylesheet" type="text/css" href="../_static/pydoctheme.css?v=48df1187" />
+    <link id="pygments_dark_css" media="(prefers-color-scheme: dark)" rel="stylesheet" type="text/css" href="../_static/pygments_dark.css?v=0fc419ee" />
+    
+    <script src="../_static/documentation_options.js?v=81b164af"></script>
+    <script src="../_static/doctools.js?v=9bcbadda"></script>
+    <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../_static/translations.js?v=cbf116e0"></script>
+    
+    <script src="../_static/sidebar.js"></script>
+    
+    <link rel="search" type="application/opensearchdescription+xml"
+          title="在 Python 3.15.3 說明文件 中搜尋"
+          href="../_static/opensearch.xml"/>
+    <link rel="author" title="關於這些文件" href="../about.html" />
+    <link rel="index" title="索引" href="../genindex.html" />
+    <link rel="search" title="搜尋" href="../search.html" />
+    <link rel="copyright" title="版權所有" href="../copyright.html" />
+    <link rel="next" title="Migrating to Stable ABI for free threading (abi3t)" href="abi3t-migration.html" />
+    <link rel="prev" title="Python 自由執行緒的支援" href="free-threading-python.html" />
+    
+      
+      <link rel="canonical" href="https://docs.python.org/3/howto/free-threading-extensions.html">
+      
+    
+
+    
+    <style>
+      @media only screen {
+        table.full-width-table {
+            width: 100%;
+        }
+      }
+    </style>
+<link rel="stylesheet" href="../_static/pydoctheme_dark.css" media="(prefers-color-scheme: dark)" id="pydoctheme_dark_css">
+    <link rel="shortcut icon" type="image/png" href="../_static/py.svg">
+            <script type="text/javascript" src="../_static/copybutton.js"></script>
+            <script type="text/javascript" src="../_static/menu.js"></script>
+            <script type="text/javascript" src="../_static/search-focus.js"></script>
+            <script type="text/javascript" src="../_static/themetoggle.js"></script> 
+            <script type="text/javascript" src="../_static/rtd_switcher.js"></script>
+            <meta name="readthedocs-addons-api-version" content="1">
+
+  </head>
+<body>
+<div class="mobile-nav">
+    <input type="checkbox" id="menuToggler" class="toggler__input" aria-controls="navigation"
+           aria-pressed="false" aria-expanded="false" role="button" aria-label="選單">
+    <nav class="nav-content" role="navigation">
+        <label for="menuToggler" class="toggler__label">
+            <span></span>
+        </label>
+        <span class="nav-items-wrapper">
+            <a href="https://www.python.org/" class="nav-logo">
+                <img src="../_static/py.svg" alt="Python logo">
+            </a>
+            <span class="version_switcher_placeholder"></span>
+            <form role="search" class="search" action="../search.html" method="get">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" class="search-icon">
+                    <path fill-rule="nonzero" fill="currentColor" d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 001.48-5.34c-.47-2.78-2.79-5-5.59-5.34a6.505 6.505 0 00-7.27 7.27c.34 2.8 2.56 5.12 5.34 5.59a6.5 6.5 0 005.34-1.48l.27.28v.79l4.25 4.25c.41.41 1.08.41 1.49 0 .41-.41.41-1.08 0-1.49L15.5 14zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"></path>
+                </svg>
+                <input placeholder="快速搜索" aria-label="快速搜索" type="search" name="q">
+                <input type="submit" value="前往">
+            </form>
+        </span>
+    </nav>
+    <div class="menu-wrapper">
+        <nav class="menu" role="navigation" aria-label="main navigation">
+            <div class="language_switcher_placeholder"></div>
+            
+<label class="theme-selector-label">
+    主題
+    <select class="theme-selector" oninput="activateTheme(this.value)">
+        <option value="auto" selected>自動</option>
+        <option value="light">淺色模式</option>
+        <option value="dark">深色模式</option>
+    </select>
+</label>
+  <div>
+    <h3><a href="../contents.html">目錄</a></h3>
+    <ul>
+<li><a class="reference internal" href="#">支援自由執行緒的 C API 擴充</a><ul>
+<li><a class="reference internal" href="#identifying-the-free-threaded-build-in-c">在 C 中辨識自由執行緒建置</a></li>
+<li><a class="reference internal" href="#module-initialization">模組初始化</a><ul>
+<li><a class="reference internal" href="#multi-phase-initialization">多階段初始化</a></li>
+<li><a class="reference internal" href="#single-phase-initialization">單一階段初始化 (Single-Phase Initialization)</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#general-api-guidelines">一般 API 準則</a><ul>
+<li><a class="reference internal" href="#container-thread-safety">容器執行緒安全性</a><ul>
+<li><a class="reference internal" href="#pydict-next"><code class="docutils literal notranslate"><span class="pre">PyDict_Next</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li><a class="reference internal" href="#borrowed-references">借用參照</a></li>
+<li><a class="reference internal" href="#memory-allocation-apis">記憶體配置 API</a></li>
+<li><a class="reference internal" href="#thread-state-and-gil-apis">執行緒狀態與 GIL API</a></li>
+<li><a class="reference internal" href="#protecting-internal-extension-state">保護擴充的內部狀態</a></li>
+<li><a class="reference internal" href="#critical-sections">臨界區段</a><ul>
+<li><a class="reference internal" href="#what-are-critical-sections">什麼是臨界區段？</a></li>
+<li><a class="reference internal" href="#using-critical-sections">使用臨界區段</a></li>
+<li><a class="reference internal" href="#how-critical-sections-work">臨界區段的運作方式</a></li>
+<li><a class="reference internal" href="#deadlock-avoidance">死鎖避免</a></li>
+<li><a class="reference internal" href="#important-considerations">重要考量</a></li>
+<li><a class="reference internal" href="#per-object-locks-ob-mutex">Per-Object Locks (<code class="docutils literal notranslate"><span class="pre">ob_mutex</span></code>)</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#building-extensions-for-the-free-threaded-build">建置適用於自由執行緒建置的擴充</a><ul>
+<li><a class="reference internal" href="#limited-c-api-and-stable-abi">受限 C API 與穩定 ABI</a></li>
+<li><a class="reference internal" href="#windows">Windows</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+
+  </div>
+  <div>
+    <h4>上個主題</h4>
+    <p class="topless"><a href="free-threading-python.html"
+                          title="上一章">Python 自由執行緒的支援</a></p>
+  </div>
+  <div>
+    <h4>下個主題</h4>
+    <p class="topless"><a href="abi3t-migration.html"
+                          title="下一章">Migrating to Stable ABI for free threading (<code class="docutils literal notranslate"><span class="pre">abi3t</span></code>)</a></p>
+  </div>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const title = document.querySelector('meta[property="og:title"]').content;
+        const elements = document.querySelectorAll('.improvepage');
+        const pageurl = window.location.href.split('?')[0];
+        elements.forEach(element => {
+            const url = new URL(element.href.split('?')[0].replace("-nojs", ""));
+            url.searchParams.set('pagetitle', title);
+            url.searchParams.set('pageurl', pageurl);
+            url.searchParams.set('pagesource', "howto/free-threading-extensions.rst");
+            element.href = url.toString();
+        });
+    });
+  </script>
+  <div role="note" aria-label="source link">
+    <h3>此頁面</h3>
+    <ul class="this-page-menu">
+      <li><a href="../bugs.html">回報錯誤</a></li>
+      <li><a class="improvepage" href="../improve-page-nojs.html">改進此頁面</a></li>
+      <li>
+        <a href="https://github.com/python/cpython/blob/3.15/Doc/howto/free-threading-extensions.rst?plain=1"
+            rel="nofollow">顯示原始碼
+        </a>
+      </li>
+      
+      <li>
+        <a href="https://github.com/python/python-docs-zh-tw/blob/3.15/howto/free-threading-extensions.po?plain=1"
+           rel="nofollow">顯示翻譯原始碼</a>
+      </li>
+      
+    </ul>
+  </div>
+        </nav>
+    </div>
+</div>
+
+  
+    <div class="related" role="navigation" aria-label="Related">
+      <h3>導航</h3>
+      <ul>
+        <li class="right" style="margin-right: 10px">
+          <a href="../genindex.html" title="總索引"
+             accesskey="I">索引</a></li>
+        <li class="right" >
+          <a href="../py-modindex.html" title="Python 模組索引"
+             >模組</a> |</li>
+        <li class="right" >
+          <a href="abi3t-migration.html" title="Migrating to Stable ABI for free threading (abi3t)"
+             accesskey="N">下一頁</a> |</li>
+        <li class="right" >
+          <a href="free-threading-python.html" title="Python 自由執行緒的支援"
+             accesskey="P">上一頁</a> |</li>
+
+          <li class="root-icon"><img src="../_static/py.svg" alt="Python logo" style="vertical-align: middle; margin-top: -1px"></li>
+          <li><a href="https://www.python.org/">Python</a> &#187;</li>
+          <li class="switchers">
+            <div class="language_switcher_placeholder"></div>
+            <div class="version_switcher_placeholder"></div>
+          </li>
+          <li>
+              
+          </li>
+    <li id="cpython-language-and-version">
+      <a href="../index.html">3.15.3 documentation</a> &#187;
+    </li>
+
+          <li class="nav-item nav-item-1"><a href="index.html" accesskey="U">Topic guides</a> &#187;</li>
+        <li class="nav-item nav-item-this"><a href="">支援自由執行緒的 C API 擴充</a></li>
+                <li class="right">
+                    
+
+    <div class="inline-search" role="search">
+        <form class="inline-search" action="../search.html" method="get">
+          <input placeholder="快速搜索" aria-label="快速搜索" type="search" name="q" id="search-box">
+          <input type="submit" value="前往">
+        </form>
+    </div>
+                     |
+                </li>
+            <li class="right">
+<label class="theme-selector-label">
+    主題
+    <select class="theme-selector" oninput="activateTheme(this.value)">
+        <option value="auto" selected>自動</option>
+        <option value="light">淺色模式</option>
+        <option value="dark">深色模式</option>
+    </select>
+</label> |</li>
+            
+      </ul>
+    </div>    
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          <div class="body" role="main">
+            
+  <section id="c-api-extension-support-for-free-threading">
+<span id="freethreading-extensions-howto"></span><h1>支援自由執行緒的 C API 擴充<a class="headerlink" href="#c-api-extension-support-for-free-threading" title="連結到這個標頭">¶</a></h1>
+<p>自 3.13 版起，CPython 支援在停用<a class="reference internal" href="../glossary.html#term-global-interpreter-lock"><span class="xref std std-term">全域直譯器鎖</span></a> (GIL) 的組態下執行，這種組態稱為<a class="reference internal" href="../glossary.html#term-free-threading"><span class="xref std std-term">自由執行緒</span></a>。本文件說明如何調整 C API 擴充以支援自由執行緒。</p>
+<section id="identifying-the-free-threaded-build-in-c">
+<h2>在 C 中辨識自由執行緒建置<a class="headerlink" href="#identifying-the-free-threaded-build-in-c" title="連結到這個標頭">¶</a></h2>
+<p>CPython C API 提供了 <code class="docutils literal notranslate"><span class="pre">Py_GIL_DISABLED</span></code> 巨集：在自由執行緒建置中它被定義為 <code class="docutils literal notranslate"><span class="pre">1</span></code>，而在一般建置中則未定義。你可以用它來啟用只在自由執行緒建置下執行的程式碼：</p>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span class="cp">#ifdef Py_GIL_DISABLED</span>
+<span class="cm">/* code that only runs in the free-threaded build */</span>
+<span class="cp">#endif</span>
+</pre></div>
+</div>
+<div class="admonition note">
+<p class="admonition-title">備註</p>
+<p>在 Windows 上，此巨集不會自動定義，而必須在建置時指定給編譯器。可以使用 <a class="reference internal" href="../library/sysconfig.html#sysconfig.get_config_var" title="sysconfig.get_config_var"><code class="xref py py-func docutils literal notranslate"><span class="pre">sysconfig.get_config_var()</span></code></a> 函式來判斷目前執行的直譯器是否定義了此巨集。</p>
+</div>
+</section>
+<section id="module-initialization">
+<h2>模組初始化<a class="headerlink" href="#module-initialization" title="連結到這個標頭">¶</a></h2>
+<p>擴充模組需要明確表示它們支援在停用 GIL 的情況下執行；否則引入該擴充時會引發警告，並在 runtime 啟用 GIL。</p>
+<p>有兩種方式可以表示擴充模組支援在停用 GIL 的情況下執行，取決於該擴充使用多階段還是單一階段初始化。</p>
+<section id="multi-phase-initialization">
+<h3>多階段初始化<a class="headerlink" href="#multi-phase-initialization" title="連結到這個標頭">¶</a></h3>
+<p>使用<a class="reference internal" href="../c-api/extension-modules.html#multi-phase-initialization"><span class="std std-ref">多階段初始化</span></a>（<a class="reference internal" href="../c-api/extension-modules.html#c.PyModuleDef_Init" title="PyModuleDef_Init"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyModuleDef_Init()</span></code></a>、<a class="reference internal" href="../c-api/extension-modules.html#c.PyModExport_modulename" title="PyModExport_modulename"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyModExport_*</span></code></a> 匯出鉤子、<a class="reference internal" href="../c-api/module.html#c.PyModule_FromSlotsAndSpec" title="PyModule_FromSlotsAndSpec"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyModule_FromSlotsAndSpec()</span></code></a> 等函式）的擴充，應在模組定義中加入 <a class="reference internal" href="../c-api/module.html#c.Py_mod_gil" title="Py_mod_gil"><code class="xref c c-data docutils literal notranslate"><span class="pre">Py_mod_gil</span></code></a> 插槽。如果你的擴充支援舊版 CPython，應以 <a class="reference internal" href="../c-api/apiabiversion.html#c.PY_VERSION_HEX" title="PY_VERSION_HEX"><code class="xref c c-data docutils literal notranslate"><span class="pre">PY_VERSION_HEX</span></code></a> 檢查來保護該插槽。</p>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span class="k">static</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">PyModuleDef_Slot</span><span class="w"> </span><span class="n">module_slots</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="p">...</span>
+<span class="cp">#if PY_VERSION_HEX &gt;= 0x030D0000</span>
+<span class="w">    </span><span class="p">{</span><span class="n">Py_mod_gil</span><span class="p">,</span><span class="w"> </span><span class="n">Py_MOD_GIL_NOT_USED</span><span class="p">},</span>
+<span class="cp">#endif</span>
+<span class="w">    </span><span class="p">{</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">}</span>
+<span class="p">};</span>
+</pre></div>
+</div>
+</section>
+<section id="single-phase-initialization">
+<h3>單一階段初始化 (Single-Phase Initialization)<a class="headerlink" href="#single-phase-initialization" title="連結到這個標頭">¶</a></h3>
+<p>使用舊式<a class="reference internal" href="../c-api/extension-modules.html#single-phase-initialization"><span class="std std-ref">單階段初始化</span></a>（即 <a class="reference internal" href="../c-api/module.html#c.PyModule_Create" title="PyModule_Create"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyModule_Create()</span></code></a>）的擴充，應呼叫 <a class="reference internal" href="../c-api/module.html#c.PyUnstable_Module_SetGIL" title="PyUnstable_Module_SetGIL"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyUnstable_Module_SetGIL()</span></code></a> 來表示它們支援在停用 GIL 的情況下執行。此函式只在自由執行緒建置中定義，因此應以 <code class="docutils literal notranslate"><span class="pre">#ifdef</span> <span class="pre">Py_GIL_DISABLED</span></code> 保護該呼叫，以避免在一般建置中出現編譯錯誤。</p>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span class="k">static</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">PyModuleDef</span><span class="w"> </span><span class="n">moduledef</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">PyModuleDef_HEAD_INIT</span><span class="p">,</span>
+<span class="w">    </span><span class="p">...</span>
+<span class="p">};</span>
+
+<span class="n">PyMODINIT_FUNC</span>
+<span class="nf">PyInit_mymodule</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">PyObject</span><span class="w"> </span><span class="o">*</span><span class="n">m</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">PyModule_Create</span><span class="p">(</span><span class="o">&amp;</span><span class="n">moduledef</span><span class="p">);</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">m</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="nb">NULL</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="nb">NULL</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="cp">#ifdef Py_GIL_DISABLED</span>
+<span class="w">    </span><span class="n">PyUnstable_Module_SetGIL</span><span class="p">(</span><span class="n">m</span><span class="p">,</span><span class="w"> </span><span class="n">Py_MOD_GIL_NOT_USED</span><span class="p">);</span>
+<span class="cp">#endif</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">m</span><span class="p">;</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+</section>
+</section>
+<section id="general-api-guidelines">
+<h2>一般 API 準則<a class="headerlink" href="#general-api-guidelines" title="連結到這個標頭">¶</a></h2>
+<p>大多數 C API 都是執行緒安全的，但也有一些例外。</p>
+<ul class="simple">
+<li><p><strong>結構欄位</strong>：如果欄位可能被同時修改，直接存取 Python C API 物件或結構中的欄位並非執行緒安全。</p></li>
+<li><p><strong>巨集</strong>：存取器巨集如 <a class="reference internal" href="../c-api/list.html#c.PyList_GET_ITEM" title="PyList_GET_ITEM"><code class="xref c c-macro docutils literal notranslate"><span class="pre">PyList_GET_ITEM</span></code></a>、<a class="reference internal" href="../c-api/list.html#c.PyList_SET_ITEM" title="PyList_SET_ITEM"><code class="xref c c-macro docutils literal notranslate"><span class="pre">PyList_SET_ITEM</span></code></a>，以及使用 <a class="reference internal" href="../c-api/sequence.html#c.PySequence_Fast" title="PySequence_Fast"><code class="xref c c-func docutils literal notranslate"><span class="pre">PySequence_Fast()</span></code></a> 所回傳物件的巨集如 <a class="reference internal" href="../c-api/sequence.html#c.PySequence_Fast_GET_SIZE" title="PySequence_Fast_GET_SIZE"><code class="xref c c-macro docutils literal notranslate"><span class="pre">PySequence_Fast_GET_SIZE</span></code></a>，不會執行任何錯誤檢查或鎖定。如果容器物件可能被同時修改，這些巨集並非執行緒安全。</p></li>
+<li><p><strong>借用參照</strong>：回傳<a class="reference internal" href="../glossary.html#term-borrowed-reference"><span class="xref std std-term">借用參照</span></a>的 C API 函式，如果包含它的物件被同時修改，可能並非執行緒安全。更多資訊請參閱<a class="reference internal" href="#id2"><span class="std std-ref">借用參照</span></a>一節。</p></li>
+</ul>
+<section id="container-thread-safety">
+<h3>容器執行緒安全性<a class="headerlink" href="#container-thread-safety" title="連結到這個標頭">¶</a></h3>
+<p>容器如 <a class="reference internal" href="../c-api/list.html#c.PyListObject" title="PyListObject"><code class="xref c c-struct docutils literal notranslate"><span class="pre">PyListObject</span></code></a>、<a class="reference internal" href="../c-api/dict.html#c.PyDictObject" title="PyDictObject"><code class="xref c c-struct docutils literal notranslate"><span class="pre">PyDictObject</span></code></a> 和 <a class="reference internal" href="../c-api/set.html#c.PySetObject" title="PySetObject"><code class="xref c c-struct docutils literal notranslate"><span class="pre">PySetObject</span></code></a> 在自由執行緒建置中會執行內部鎖定。例如，<a class="reference internal" href="../c-api/list.html#c.PyList_Append" title="PyList_Append"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyList_Append()</span></code></a> 會在附加項目之前鎖定該串列。</p>
+<section id="pydict-next">
+<span id="id1"></span><h4><code class="docutils literal notranslate"><span class="pre">PyDict_Next</span></code><a class="headerlink" href="#pydict-next" title="連結到這個標頭">¶</a></h4>
+<p>一個值得注意的例外是 <a class="reference internal" href="../c-api/dict.html#c.PyDict_Next" title="PyDict_Next"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyDict_Next()</span></code></a>，它不會鎖定字典。如果字典可能被同時修改，你應使用 <a class="reference internal" href="../c-api/synchronization.html#c.Py_BEGIN_CRITICAL_SECTION" title="Py_BEGIN_CRITICAL_SECTION"><code class="xref c c-macro docutils literal notranslate"><span class="pre">Py_BEGIN_CRITICAL_SECTION</span></code></a> 在疊代字典時保護它：</p>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span class="n">Py_BEGIN_CRITICAL_SECTION</span><span class="p">(</span><span class="n">dict</span><span class="p">);</span>
+<span class="n">PyObject</span><span class="w"> </span><span class="o">*</span><span class="n">key</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="n">value</span><span class="p">;</span>
+<span class="n">Py_ssize_t</span><span class="w"> </span><span class="n">pos</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">PyDict_Next</span><span class="p">(</span><span class="n">dict</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">pos</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">key</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">value</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="p">...</span>
+<span class="p">}</span>
+<span class="n">Py_END_CRITICAL_SECTION</span><span class="p">();</span>
+</pre></div>
+</div>
+</section>
+</section>
+</section>
+<section id="borrowed-references">
+<h2>借用參照<a class="headerlink" href="#borrowed-references" title="連結到這個標頭">¶</a></h2>
+<p id="id2">有些 C API 函式會回傳<a class="reference internal" href="../glossary.html#term-borrowed-reference"><span class="xref std std-term">借用參照</span></a>。如果包含它的物件被同時修改，這些 API 並非執行緒安全。例如，如果串列可能被同時修改，使用 <a class="reference internal" href="../c-api/list.html#c.PyList_GetItem" title="PyList_GetItem"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyList_GetItem()</span></code></a> 並不安全。</p>
+<p>下表列出了一些借用參照 API，及其回傳<a class="reference internal" href="../glossary.html#term-strong-reference"><span class="xref std std-term">強參照</span></a>的替代 API。</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>借用參照 API</p></th>
+<th class="head"><p>強參照 API</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><a class="reference internal" href="../c-api/list.html#c.PyList_GetItem" title="PyList_GetItem"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyList_GetItem()</span></code></a></p></td>
+<td><p><a class="reference internal" href="../c-api/list.html#c.PyList_GetItemRef" title="PyList_GetItemRef"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyList_GetItemRef()</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="../c-api/list.html#c.PyList_GET_ITEM" title="PyList_GET_ITEM"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyList_GET_ITEM()</span></code></a></p></td>
+<td><p><a class="reference internal" href="../c-api/list.html#c.PyList_GetItemRef" title="PyList_GetItemRef"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyList_GetItemRef()</span></code></a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="../c-api/dict.html#c.PyDict_GetItem" title="PyDict_GetItem"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyDict_GetItem()</span></code></a></p></td>
+<td><p><a class="reference internal" href="../c-api/dict.html#c.PyDict_GetItemRef" title="PyDict_GetItemRef"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyDict_GetItemRef()</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="../c-api/dict.html#c.PyDict_GetItemWithError" title="PyDict_GetItemWithError"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyDict_GetItemWithError()</span></code></a></p></td>
+<td><p><a class="reference internal" href="../c-api/dict.html#c.PyDict_GetItemRef" title="PyDict_GetItemRef"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyDict_GetItemRef()</span></code></a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="../c-api/dict.html#c.PyDict_GetItemString" title="PyDict_GetItemString"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyDict_GetItemString()</span></code></a></p></td>
+<td><p><a class="reference internal" href="../c-api/dict.html#c.PyDict_GetItemStringRef" title="PyDict_GetItemStringRef"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyDict_GetItemStringRef()</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="../c-api/dict.html#c.PyDict_SetDefault" title="PyDict_SetDefault"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyDict_SetDefault()</span></code></a></p></td>
+<td><p><a class="reference internal" href="../c-api/dict.html#c.PyDict_SetDefaultRef" title="PyDict_SetDefaultRef"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyDict_SetDefaultRef()</span></code></a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="../c-api/dict.html#c.PyDict_Next" title="PyDict_Next"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyDict_Next()</span></code></a></p></td>
+<td><p>無（參見 <a class="reference internal" href="#pydict-next"><span class="std std-ref">PyDict_Next</span></a>）</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="xref c c-func docutils literal notranslate"><span class="pre">PyWeakref_GetObject()</span></code></p></td>
+<td><p><a class="reference internal" href="../c-api/weakref.html#c.PyWeakref_GetRef" title="PyWeakref_GetRef"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyWeakref_GetRef()</span></code></a></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="xref c c-func docutils literal notranslate"><span class="pre">PyWeakref_GET_OBJECT()</span></code></p></td>
+<td><p><a class="reference internal" href="../c-api/weakref.html#c.PyWeakref_GetRef" title="PyWeakref_GetRef"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyWeakref_GetRef()</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="../c-api/import.html#c.PyImport_AddModule" title="PyImport_AddModule"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyImport_AddModule()</span></code></a></p></td>
+<td><p><a class="reference internal" href="../c-api/import.html#c.PyImport_AddModuleRef" title="PyImport_AddModuleRef"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyImport_AddModuleRef()</span></code></a></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="../c-api/cell.html#c.PyCell_GET" title="PyCell_GET"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyCell_GET()</span></code></a></p></td>
+<td><p><a class="reference internal" href="../c-api/cell.html#c.PyCell_Get" title="PyCell_Get"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyCell_Get()</span></code></a></p></td>
+</tr>
+</tbody>
+</table>
+<p>並非所有回傳借用參照的 API 都有問題。例如，<a class="reference internal" href="../c-api/tuple.html#c.PyTuple_GetItem" title="PyTuple_GetItem"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyTuple_GetItem()</span></code></a> 是安全的，因為元組是不可變的。同樣地，並非上述 API 的所有使用方式都有問題。例如，<a class="reference internal" href="../c-api/dict.html#c.PyDict_GetItem" title="PyDict_GetItem"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyDict_GetItem()</span></code></a> 常用於解析函式呼叫中的關鍵字引數字典；那些關鍵字引數字典實際上是私有的（其他執行緒無法存取），因此在該情境下使用借用參照是安全的。</p>
+<p>其中一些函式是在 Python 3.13 中加入的。你可以使用 <a class="reference external" href="https://github.com/python/pythoncapi-compat">pythoncapi-compat</a> 套件，為舊版 Python 提供這些函式的實作。</p>
+</section>
+<section id="memory-allocation-apis">
+<span id="free-threaded-memory-allocation"></span><h2>記憶體配置 API<a class="headerlink" href="#memory-allocation-apis" title="連結到這個標頭">¶</a></h2>
+<p>Python 的記憶體管理 C API 在三種不同的<a class="reference internal" href="../c-api/memory.html#id1"><span class="std std-ref">配置領域</span></a>中提供函式：「raw」、「mem」和「object」。為了執行緒安全，自由執行緒建置要求只有 Python 物件才能使用 object 領域配置，而且所有 Python 物件都必須使用該領域配置。這與先前的 Python 版本不同，在先前版本中這只是最佳實踐，而非硬性要求。</p>
+<div class="admonition note">
+<p class="admonition-title">備註</p>
+<p>搜尋你的擴充中使用 <a class="reference internal" href="../c-api/memory.html#c.PyObject_Malloc" title="PyObject_Malloc"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyObject_Malloc()</span></code></a> 的地方，並檢查所配置的記憶體是否用於 Python 物件。使用 <a class="reference internal" href="../c-api/memory.html#c.PyMem_Malloc" title="PyMem_Malloc"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyMem_Malloc()</span></code></a> 來配置緩衝區，而不是 <a class="reference internal" href="../c-api/memory.html#c.PyObject_Malloc" title="PyObject_Malloc"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyObject_Malloc()</span></code></a>。</p>
+</div>
+</section>
+<section id="thread-state-and-gil-apis">
+<h2>執行緒狀態與 GIL API<a class="headerlink" href="#thread-state-and-gil-apis" title="連結到這個標頭">¶</a></h2>
+<p>Python 提供了一組函式和巨集來管理執行緒狀態與 GIL，例如：</p>
+<ul class="simple">
+<li><p><a class="reference internal" href="../c-api/threads.html#c.PyThreadState_Ensure" title="PyThreadState_Ensure"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyThreadState_Ensure()</span></code></a>、<a class="reference internal" href="../c-api/threads.html#c.PyThreadState_EnsureFromView" title="PyThreadState_EnsureFromView"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyThreadState_EnsureFromView()</span></code></a> 和 <a class="reference internal" href="../c-api/threads.html#c.PyThreadState_Release" title="PyThreadState_Release"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyThreadState_Release()</span></code></a></p></li>
+<li><p><a class="reference internal" href="../c-api/threads.html#c.PyGILState_Ensure" title="PyGILState_Ensure"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyGILState_Ensure()</span></code></a> 和 <a class="reference internal" href="../c-api/threads.html#c.PyGILState_Release" title="PyGILState_Release"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyGILState_Release()</span></code></a></p></li>
+<li><p><a class="reference internal" href="../c-api/threads.html#c.PyEval_SaveThread" title="PyEval_SaveThread"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyEval_SaveThread()</span></code></a> 和 <a class="reference internal" href="../c-api/threads.html#c.PyEval_RestoreThread" title="PyEval_RestoreThread"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyEval_RestoreThread()</span></code></a></p></li>
+<li><p><a class="reference internal" href="../c-api/threads.html#c.Py_BEGIN_ALLOW_THREADS" title="Py_BEGIN_ALLOW_THREADS"><code class="xref c c-macro docutils literal notranslate"><span class="pre">Py_BEGIN_ALLOW_THREADS</span></code></a> 和 <a class="reference internal" href="../c-api/threads.html#c.Py_END_ALLOW_THREADS" title="Py_END_ALLOW_THREADS"><code class="xref c c-macro docutils literal notranslate"><span class="pre">Py_END_ALLOW_THREADS</span></code></a></p></li>
+</ul>
+<p>即使在停用 <a class="reference internal" href="../glossary.html#term-GIL"><span class="xref std std-term">GIL</span></a> 的情況下，自由執行緒建置中仍應使用這些函式來管理執行緒狀態。例如，如果你在 Python 之外建立了一個執行緒，你必須在呼叫 Python API 之前呼叫 <a class="reference internal" href="../c-api/threads.html#c.PyThreadState_Ensure" title="PyThreadState_Ensure"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyThreadState_Ensure()</span></code></a>，以確保該執行緒具有有效的 Python 執行緒狀態。</p>
+<p>你應繼續在阻塞操作（例如 I/O 或取得鎖）周圍呼叫 <a class="reference internal" href="../c-api/threads.html#c.PyEval_SaveThread" title="PyEval_SaveThread"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyEval_SaveThread()</span></code></a> 或 <a class="reference internal" href="../c-api/threads.html#c.Py_BEGIN_ALLOW_THREADS" title="Py_BEGIN_ALLOW_THREADS"><code class="xref c c-macro docutils literal notranslate"><span class="pre">Py_BEGIN_ALLOW_THREADS</span></code></a>，以允許其他執行緒執行<a class="reference internal" href="../glossary.html#term-garbage-collection"><span class="xref std std-term">循環垃圾回收器</span></a>。</p>
+</section>
+<section id="protecting-internal-extension-state">
+<h2>保護擴充的內部狀態<a class="headerlink" href="#protecting-internal-extension-state" title="連結到這個標頭">¶</a></h2>
+<p>你的擴充可能有先前受 GIL 保護的內部狀態。你可能需要加入鎖定來保護此狀態。做法將取決於你的擴充，但一些常見模式包括：</p>
+<ul class="simple">
+<li><p><strong>快取</strong>：全域快取是共享狀態的常見來源。考慮使用鎖來保護快取，或如果快取對效能並不關鍵，則在自由執行緒建置中停用它。</p></li>
+<li><p><strong>全域狀態</strong>：全域狀態可能需要以鎖保護，或移至執行緒局部儲存。C11 和 C++11 為<a class="reference external" href="https://en.cppreference.com/w/c/language/storage_duration">執行緒局部儲存</a>提供了 <code class="docutils literal notranslate"><span class="pre">thread_local</span></code> 或 <code class="docutils literal notranslate"><span class="pre">_Thread_local</span></code>。</p></li>
+</ul>
+</section>
+<section id="critical-sections">
+<h2>臨界區段<a class="headerlink" href="#critical-sections" title="連結到這個標頭">¶</a></h2>
+<p id="id3">在自由執行緒建置中，CPython 提供了一種稱為「臨界區段」（critical sections）的機制，用來保護原本會受 GIL 保護的資料。雖然擴充作者可能不會直接與臨界區段的內部實作互動，但在自由執行緒建置中使用某些 C API 函式或管理共享狀態時，理解其行為至關重要。</p>
+<section id="what-are-critical-sections">
+<h3>什麼是臨界區段？<a class="headerlink" href="#what-are-critical-sections" title="連結到這個標頭">¶</a></h3>
+<p>概念上，臨界區段是建立在簡單互斥鎖之上的死鎖避免層。每個執行緒都維護一個作用中臨界區段的堆疊。當執行緒需要取得與臨界區段相關聯的鎖時（例如在呼叫執行緒安全的 C API 函式如 <a class="reference internal" href="../c-api/dict.html#c.PyDict_SetItem" title="PyDict_SetItem"><code class="xref c c-func docutils literal notranslate"><span class="pre">PyDict_SetItem()</span></code></a> 時隱含地取得，或使用巨集明確取得），它會嘗試取得底層的互斥鎖。</p>
+</section>
+<section id="using-critical-sections">
+<h3>使用臨界區段<a class="headerlink" href="#using-critical-sections" title="連結到這個標頭">¶</a></h3>
+<p>使用臨界區段的主要 API 是：</p>
+<ul class="simple">
+<li><p><a class="reference internal" href="../c-api/synchronization.html#c.Py_BEGIN_CRITICAL_SECTION" title="Py_BEGIN_CRITICAL_SECTION"><code class="xref c c-macro docutils literal notranslate"><span class="pre">Py_BEGIN_CRITICAL_SECTION</span></code></a> 和 <a class="reference internal" href="../c-api/synchronization.html#c.Py_END_CRITICAL_SECTION" title="Py_END_CRITICAL_SECTION"><code class="xref c c-macro docutils literal notranslate"><span class="pre">Py_END_CRITICAL_SECTION</span></code></a> — 用於鎖定單一物件</p></li>
+<li><p><a class="reference internal" href="../c-api/synchronization.html#c.Py_BEGIN_CRITICAL_SECTION2" title="Py_BEGIN_CRITICAL_SECTION2"><code class="xref c c-macro docutils literal notranslate"><span class="pre">Py_BEGIN_CRITICAL_SECTION2</span></code></a> 和 <a class="reference internal" href="../c-api/synchronization.html#c.Py_END_CRITICAL_SECTION2" title="Py_END_CRITICAL_SECTION2"><code class="xref c c-macro docutils literal notranslate"><span class="pre">Py_END_CRITICAL_SECTION2</span></code></a> — 用於同時鎖定兩個物件</p></li>
+</ul>
+<p>這些巨集必須成對使用，且必須出現在同一個 C 作用域內，因為它們會建立一個新的區域作用域。這些巨集在非自由執行緒建置中是無操作 (no-op)，因此可以安全地加入需要支援兩種建置類型的程式碼中。</p>
+<p>臨界區段的常見用途是在存取物件的內部屬性時鎖定該物件。例如，如果擴充型別有一個內部計數欄位，你可以在讀取或寫入該欄位時使用臨界區段：</p>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span class="c1">// read the count, returns new reference to internal count value</span>
+<span class="n">PyObject</span><span class="w"> </span><span class="o">*</span><span class="n">result</span><span class="p">;</span>
+<span class="n">Py_BEGIN_CRITICAL_SECTION</span><span class="p">(</span><span class="n">obj</span><span class="p">);</span>
+<span class="n">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Py_NewRef</span><span class="p">(</span><span class="n">obj</span><span class="o">-&gt;</span><span class="n">count</span><span class="p">);</span>
+<span class="n">Py_END_CRITICAL_SECTION</span><span class="p">();</span>
+<span class="k">return</span><span class="w"> </span><span class="n">result</span><span class="p">;</span>
+
+<span class="c1">// write the count, consumes reference from new_count</span>
+<span class="n">Py_BEGIN_CRITICAL_SECTION</span><span class="p">(</span><span class="n">obj</span><span class="p">);</span>
+<span class="n">obj</span><span class="o">-&gt;</span><span class="n">count</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">new_count</span><span class="p">;</span>
+<span class="n">Py_END_CRITICAL_SECTION</span><span class="p">();</span>
+</pre></div>
+</div>
+</section>
+<section id="how-critical-sections-work">
+<h3>臨界區段的運作方式<a class="headerlink" href="#how-critical-sections-work" title="連結到這個標頭">¶</a></h3>
+<p>與傳統鎖不同，臨界區段不保證在其整個持續期間都具有獨佔存取權。如果執行緒在持有臨界區段時會阻塞（例如取得另一把鎖或執行 I/O），臨界區段會暫停——所有鎖都會釋放——然後在阻塞操作完成時恢復。</p>
+<p>這種行為類似於執行緒進行阻塞呼叫時 GIL 的行為。主要差異在於：</p>
+<ul class="simple">
+<li><p>臨界區段以每個物件為基礎運作，而非全域運作</p></li>
+<li><p>臨界區段在每個執行緒內遵循堆疊後進先出的規則（「begin」和「end」巨集強制了這一點，因為它們必須成對且在同一個作用域內）</p></li>
+<li><p>臨界區段會在可能阻塞的操作周圍自動釋放並重新取得鎖</p></li>
+</ul>
+</section>
+<section id="deadlock-avoidance">
+<h3>死鎖避免<a class="headerlink" href="#deadlock-avoidance" title="連結到這個標頭">¶</a></h3>
+<p>臨界區段以兩種方式幫助避免死鎖：</p>
+<ol class="arabic simple">
+<li><p>如果執行緒嘗試取得已被另一執行緒持有的鎖，它會先暫停其所有作用中的臨界區段，暫時釋放它們的鎖</p></li>
+<li><p>當阻塞操作完成時，只會先重新取得最頂層的臨界區段</p></li>
+</ol>
+<p>這表示你不能依賴巢狀臨界區段來一次鎖定多個物件，因為內層臨界區段可能會使外層臨界區段暫停。請改用 <a class="reference internal" href="../c-api/synchronization.html#c.Py_BEGIN_CRITICAL_SECTION2" title="Py_BEGIN_CRITICAL_SECTION2"><code class="xref c c-macro docutils literal notranslate"><span class="pre">Py_BEGIN_CRITICAL_SECTION2</span></code></a> 來同時鎖定兩個物件。</p>
+<p>請注意，上述鎖僅指以 <a class="reference internal" href="../c-api/synchronization.html#c.PyMutex" title="PyMutex"><code class="xref c c-type docutils literal notranslate"><span class="pre">PyMutex</span></code></a> 為基礎的鎖。臨界區段的實作不知道也不會影響可能正在使用的其他鎖定機制，例如 POSIX 互斥鎖。此外，雖然在任何 <a class="reference internal" href="../c-api/synchronization.html#c.PyMutex" title="PyMutex"><code class="xref c c-type docutils literal notranslate"><span class="pre">PyMutex</span></code></a> 上阻塞都會導致臨界區段被暫停，但只會釋放屬於臨界區段的互斥鎖。如果 <a class="reference internal" href="../c-api/synchronization.html#c.PyMutex" title="PyMutex"><code class="xref c c-type docutils literal notranslate"><span class="pre">PyMutex</span></code></a> 在沒有臨界區段的情況下使用，它將不會被釋放，因此無法獲得相同的死鎖避免效果。</p>
+</section>
+<section id="important-considerations">
+<h3>重要考量<a class="headerlink" href="#important-considerations" title="連結到這個標頭">¶</a></h3>
+<ul class="simple">
+<li><p>臨界區段可能會暫時釋放它們的鎖，允許其他執行緒修改受保護的資料。在可能阻塞的操作之後，要小心不要對資料的狀態做出假設。</p></li>
+<li><p>因為鎖可以被暫時釋放（暫停），進入臨界區段並不保證在該區段的整個持續期間都對受保護資源具有獨佔存取權。如果臨界區段內的程式碼呼叫了另一個會阻塞的函式（例如取得另一把鎖、執行阻塞 I/O），執行緒透過臨界區段持有的所有鎖都將被釋放。這類似於 GIL 在阻塞呼叫期間可以被釋放的情況。</p></li>
+<li><p>只有與最近進入的（最頂層）臨界區段相關聯的鎖，才保證在任何給定時間被持有。外層巢狀臨界區段的鎖可能已被暫停。</p></li>
+<li><p>使用這些 API，你最多可以同時鎖定兩個物件。如果你需要鎖定更多物件，你將需要重構你的程式碼。</p></li>
+<li><p>雖然在嘗試鎖定同一個物件兩次時臨界區段不會死鎖，但對於這種使用情境，它們的效率不如專門設計的可重入鎖。</p></li>
+<li><p>使用 <a class="reference internal" href="../c-api/synchronization.html#c.Py_BEGIN_CRITICAL_SECTION2" title="Py_BEGIN_CRITICAL_SECTION2"><code class="xref c c-macro docutils literal notranslate"><span class="pre">Py_BEGIN_CRITICAL_SECTION2</span></code></a> 時，物件的順序不會影響正確性（實作會處理死鎖避免），但以一致的順序鎖定物件是良好的實踐。</p></li>
+<li><p>請記住，臨界區段巨集主要是用於保護對 <em>Python 物件</em>的存取，這些物件可能涉及容易出現上述死鎖情境的 CPython 內部操作。對於保護純粹的擴充內部狀態，標準互斥鎖或其他同步原語可能更為合適。</p></li>
+</ul>
+</section>
+<section id="per-object-locks-ob-mutex">
+<span id="per-object-locks"></span><h3>Per-Object Locks (<code class="docutils literal notranslate"><span class="pre">ob_mutex</span></code>)<a class="headerlink" href="#per-object-locks-ob-mutex" title="連結到這個標頭">¶</a></h3>
+<p>In the free-threaded build, each Python object contains a <a class="reference internal" href="../c-api/structures.html#c.PyObject.ob_mutex" title="PyObject.ob_mutex"><code class="xref c c-member docutils literal notranslate"><span class="pre">ob_mutex</span></code></a>
+field of type <a class="reference internal" href="../c-api/synchronization.html#c.PyMutex" title="PyMutex"><code class="xref c c-type docutils literal notranslate"><span class="pre">PyMutex</span></code></a>.  This mutex is <strong>reserved for use by the
+critical section API</strong> (<a class="reference internal" href="../c-api/synchronization.html#c.Py_BEGIN_CRITICAL_SECTION" title="Py_BEGIN_CRITICAL_SECTION"><code class="xref c c-macro docutils literal notranslate"><span class="pre">Py_BEGIN_CRITICAL_SECTION</span></code></a> /
+<a class="reference internal" href="../c-api/synchronization.html#c.Py_END_CRITICAL_SECTION" title="Py_END_CRITICAL_SECTION"><code class="xref c c-macro docutils literal notranslate"><span class="pre">Py_END_CRITICAL_SECTION</span></code></a>).</p>
+<div class="admonition warning">
+<p class="admonition-title">警告</p>
+<p>Do <strong>not</strong> lock <code class="docutils literal notranslate"><span class="pre">ob_mutex</span></code> directly with <code class="docutils literal notranslate"><span class="pre">PyMutex_Lock(&amp;obj-&gt;ob_mutex)</span></code>.
+Mixing direct <code class="docutils literal notranslate"><span class="pre">PyMutex_Lock</span></code> calls with the critical section API on the
+same mutex can cause deadlocks.</p>
+</div>
+<p>Even if your own code never uses critical sections on a particular object type,
+<strong>CPython internals may use the critical section API on any Python object</strong>.</p>
+<p>If your extension type needs its own lock, add a separate <a class="reference internal" href="../c-api/synchronization.html#c.PyMutex" title="PyMutex"><code class="xref c c-type docutils literal notranslate"><span class="pre">PyMutex</span></code></a>
+field (or another synchronization primitive) to your object struct.
+<a class="reference internal" href="../c-api/synchronization.html#c.PyMutex" title="PyMutex"><code class="xref c c-type docutils literal notranslate"><span class="pre">PyMutex</span></code></a> is very lightweight, so there is negligible cost to having
+an additional one.</p>
+</section>
+</section>
+<section id="building-extensions-for-the-free-threaded-build">
+<h2>建置適用於自由執行緒建置的擴充<a class="headerlink" href="#building-extensions-for-the-free-threaded-build" title="連結到這個標頭">¶</a></h2>
+<p>C API 擴充需要專門建置適用於自由執行緒建置的版本。wheel、共享函式庫和二進位檔以 <code class="docutils literal notranslate"><span class="pre">t</span></code> 後綴表示。</p>
+<ul class="simple">
+<li><p><a class="reference external" href="https://github.com/pypa/manylinux">pypa/manylinux</a> 支援自由執行緒建置，使用 <code class="docutils literal notranslate"><span class="pre">t</span></code> 後綴，例如 <code class="docutils literal notranslate"><span class="pre">python3.14t</span></code>。</p></li>
+<li><p><a class="reference external" href="https://github.com/pypa/cibuildwheel">pypa/cibuildwheel</a> 支援建置適用於 Python 3.14 及更新版本自由執行緒建置的 wheel。</p></li>
+</ul>
+<section id="limited-c-api-and-stable-abi">
+<h3>受限 C API 與穩定 ABI<a class="headerlink" href="#limited-c-api-and-stable-abi" title="連結到這個標頭">¶</a></h3>
+<p>自由執行緒建置目前不支援<a class="reference internal" href="../c-api/stable.html#limited-c-api"><span class="std std-ref">受限 C API</span></a> 或穩定 ABI。如果你使用 <a class="reference external" href="https://setuptools.pypa.io/en/latest/setuptools.html">setuptools</a> 來建置你的擴充，並且目前設定了 <code class="docutils literal notranslate"><span class="pre">py_limited_api=True</span></code>，你可以使用 <code class="docutils literal notranslate"><span class="pre">py_limited_api=not</span> <span class="pre">sysconfig.get_config_var(&quot;Py_GIL_DISABLED&quot;)</span></code>，在建置自由執行緒版本時退出受限 API。</p>
+<div class="admonition note">
+<p class="admonition-title">備註</p>
+<p>你將需要專門建置適用於自由執行緒建置的獨立 wheel。如果你目前使用穩定 ABI，你可以繼續為多個非自由執行緒 Python 版本建置單一 wheel。</p>
+</div>
+</section>
+<section id="windows">
+<h3>Windows<a class="headerlink" href="#windows" title="連結到這個標頭">¶</a></h3>
+<p>由於官方 Windows 安裝程式的限制，從原始碼建置擴充時，你將需要手動定義 <code class="docutils literal notranslate"><span class="pre">Py_GIL_DISABLED=1</span></code>。</p>
+<div class="admonition seealso">
+<p class="admonition-title">也參考</p>
+<p><a class="reference external" href="https://py-free-threading.github.io/porting/">將擴充模組移植以支援自由執行緒</a>：由社群維護、供擴充作者使用的移植指南。</p>
+</div>
+</section>
+</section>
+</section>
+
+
+            <div class="clearer"></div>
+          </div>
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+  <div>
+    <h3><a href="../contents.html">目錄</a></h3>
+    <ul>
+<li><a class="reference internal" href="#">支援自由執行緒的 C API 擴充</a><ul>
+<li><a class="reference internal" href="#identifying-the-free-threaded-build-in-c">在 C 中辨識自由執行緒建置</a></li>
+<li><a class="reference internal" href="#module-initialization">模組初始化</a><ul>
+<li><a class="reference internal" href="#multi-phase-initialization">多階段初始化</a></li>
+<li><a class="reference internal" href="#single-phase-initialization">單一階段初始化 (Single-Phase Initialization)</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#general-api-guidelines">一般 API 準則</a><ul>
+<li><a class="reference internal" href="#container-thread-safety">容器執行緒安全性</a><ul>
+<li><a class="reference internal" href="#pydict-next"><code class="docutils literal notranslate"><span class="pre">PyDict_Next</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li><a class="reference internal" href="#borrowed-references">借用參照</a></li>
+<li><a class="reference internal" href="#memory-allocation-apis">記憶體配置 API</a></li>
+<li><a class="reference internal" href="#thread-state-and-gil-apis">執行緒狀態與 GIL API</a></li>
+<li><a class="reference internal" href="#protecting-internal-extension-state">保護擴充的內部狀態</a></li>
+<li><a class="reference internal" href="#critical-sections">臨界區段</a><ul>
+<li><a class="reference internal" href="#what-are-critical-sections">什麼是臨界區段？</a></li>
+<li><a class="reference internal" href="#using-critical-sections">使用臨界區段</a></li>
+<li><a class="reference internal" href="#how-critical-sections-work">臨界區段的運作方式</a></li>
+<li><a class="reference internal" href="#deadlock-avoidance">死鎖避免</a></li>
+<li><a class="reference internal" href="#important-considerations">重要考量</a></li>
+<li><a class="reference internal" href="#per-object-locks-ob-mutex">Per-Object Locks (<code class="docutils literal notranslate"><span class="pre">ob_mutex</span></code>)</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#building-extensions-for-the-free-threaded-build">建置適用於自由執行緒建置的擴充</a><ul>
+<li><a class="reference internal" href="#limited-c-api-and-stable-abi">受限 C API 與穩定 ABI</a></li>
+<li><a class="reference internal" href="#windows">Windows</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+
+  </div>
+  <div>
+    <h4>上個主題</h4>
+    <p class="topless"><a href="free-threading-python.html"
+                          title="上一章">Python 自由執行緒的支援</a></p>
+  </div>
+  <div>
+    <h4>下個主題</h4>
+    <p class="topless"><a href="abi3t-migration.html"
+                          title="下一章">Migrating to Stable ABI for free threading (<code class="docutils literal notranslate"><span class="pre">abi3t</span></code>)</a></p>
+  </div>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const title = document.querySelector('meta[property="og:title"]').content;
+        const elements = document.querySelectorAll('.improvepage');
+        const pageurl = window.location.href.split('?')[0];
+        elements.forEach(element => {
+            const url = new URL(element.href.split('?')[0].replace("-nojs", ""));
+            url.searchParams.set('pagetitle', title);
+            url.searchParams.set('pageurl', pageurl);
+            url.searchParams.set('pagesource', "howto/free-threading-extensions.rst");
+            element.href = url.toString();
+        });
+    });
+  </script>
+  <div role="note" aria-label="source link">
+    <h3>此頁面</h3>
+    <ul class="this-page-menu">
+      <li><a href="../bugs.html">回報錯誤</a></li>
+      <li><a class="improvepage" href="../improve-page-nojs.html">改進此頁面</a></li>
+      <li>
+        <a href="https://github.com/python/cpython/blob/3.15/Doc/howto/free-threading-extensions.rst?plain=1"
+            rel="nofollow">顯示原始碼
+        </a>
+      </li>
+      
+      <li>
+        <a href="https://github.com/python/python-docs-zh-tw/blob/3.15/howto/free-threading-extensions.po?plain=1"
+           rel="nofollow">顯示翻譯原始碼</a>
+      </li>
+      
+    </ul>
+  </div>
+        </div>
+<div id="sidebarbutton" title="收合側邊欄">
+<span>«</span>
+</div>
+
+      </div>
+      <div class="clearer"></div>
+    </div>  
+    <div class="related" role="navigation" aria-label="Related">
+      <h3>導航</h3>
+      <ul>
+        <li class="right" style="margin-right: 10px">
+          <a href="../genindex.html" title="總索引"
+             >索引</a></li>
+        <li class="right" >
+          <a href="../py-modindex.html" title="Python 模組索引"
+             >模組</a> |</li>
+        <li class="right" >
+          <a href="abi3t-migration.html" title="Migrating to Stable ABI for free threading (abi3t)"
+             >下一頁</a> |</li>
+        <li class="right" >
+          <a href="free-threading-python.html" title="Python 自由執行緒的支援"
+             >上一頁</a> |</li>
+
+          <li class="root-icon"><img src="../_static/py.svg" alt="Python logo" style="vertical-align: middle; margin-top: -1px"></li>
+          <li><a href="https://www.python.org/">Python</a> &#187;</li>
+          <li class="switchers">
+            <div class="language_switcher_placeholder"></div>
+            <div class="version_switcher_placeholder"></div>
+          </li>
+          <li>
+              
+          </li>
+    <li id="cpython-language-and-version">
+      <a href="../index.html">3.15.3 documentation</a> &#187;
+    </li>
+
+          <li class="nav-item nav-item-1"><a href="index.html" >Topic guides</a> &#187;</li>
+        <li class="nav-item nav-item-this"><a href="">支援自由執行緒的 C API 擴充</a></li>
+                <li class="right">
+                    
+
+    <div class="inline-search" role="search">
+        <form class="inline-search" action="../search.html" method="get">
+          <input placeholder="快速搜索" aria-label="快速搜索" type="search" name="q" id="search-box">
+          <input type="submit" value="前往">
+        </form>
+    </div>
+                     |
+                </li>
+            <li class="right">
+<label class="theme-selector-label">
+    主題
+    <select class="theme-selector" oninput="activateTheme(this.value)">
+        <option value="auto" selected>自動</option>
+        <option value="light">淺色模式</option>
+        <option value="dark">深色模式</option>
+    </select>
+</label> |</li>
+            
+      </ul>
+    </div>  
+    <div class="footer">
+    &copy; <a href="../copyright.html">版權所有</a> 2001 Python Software Foundation.
+    <br>
+    此頁面採用 Python 軟體基金會授權條款第 2 版。
+    <br>
+    文件中的範例、應用技巧與其他程式碼額外採用了 Zero Clause BSD 授權條款。
+    <br>
+    
+      更多訊息請見<a href="/license.html">歷史與授權條款</a>。<br>
+    
+    
+    <br>
+
+    Python 軟體基金會是一家非營利法人。
+<a href="https://www.python.org/psf/donations/">敬請捐贈。</a>
+<br>
+    <br>
+      最後更新於 12月 31, 2026 (05:34 UTC)。
+    
+      <a href="/bugs.html">發現 bug</a>？
+    
+    <br>
+
+    以 <a href="https://www.sphinx-doc.org/">Sphinx</a>8.2.3建立。 
+    </div>
+
+  </body>
+</html>
